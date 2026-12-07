@@ -25108,3 +25108,275 @@ repositórios) deixou de procurar a cópia do COI; README e documentação do Po
 BI citam só os três repositórios. Onde a seção anterior fala em "cinco cópias",
 valem agora quatro. Nenhum SQL, `.m`, leitor ou cálculo mudou; o `.m` continua
 em dia com a sua fonte (`verificar_feriados.ps1`: tudo certo).
+
+## 81. 2026-12-02 — `SOLN` sem `ST`: a pausa do `SOLN` passa a valer também quando o próximo evento sai de status inativo. Execução PENDENTE
+
+### 81.1. Caso que motivou
+
+SDM 1745737 (Solicitação, P1, `A2B.Realizar - Comissionamento`). O BI mostrava
+`Tempo de Atendimento` 23:30:37, excedido 11:30:37, `Não Atende`,
+`nHR_FARC` 11,51 e FARC 3,45. O gerente calculou pouco mais de 37 minutos.
+
+Log do SDM (exportado por `support/consulta_logs_chamados_listados.sql`):
+
+```text
+06/11 14:44:31  TR    COI -> Fornecedores - A2B (entrada na posse; status 'Aguarda atendimento')
+06/11 14:46:30  ST    'Aguarda atendimento' -> 'Em andamento'
+06/11 15:06:30  ST    'Em andamento' -> 'Agendado'        (+ SLADELAY, data de retorno)
+06/11 19:17:29  ST    'Agendado' -> 'Em andamento'
+06/11 19:17:45  ST    'Em andamento' -> 'Agendado'        (+ SLADELAY, data de retorno)
+07/11 20:01:00  ST    'Agendado' -> 'Em andamento'        (automação)
+07/11 20:01:01  ST    'Em andamento' -> 'Aguarda atendimento'
+07/11 20:15:20  ST    'Aguarda atendimento' -> 'Em andamento'
+07/11 20:15:41  SOLN  registrar texto da solução          (tela: "Encerrar chamado")
+07/11 20:15:48  SLADELAY + FLD data de retorno 09/11 20:00 + SRVY_SENT
+08/11 19:25:15  ST    'Agendado' -> 'Em andamento'
+08/11 19:25:40  RE    'Em andamento' -> 'Em homologação'  (terminal = resolve_date)
+13/11 08:29:03  CL    'Em homologação' -> 'Resolvido, concluído'
+```
+
+O chamado foi para "Agendado" no `SOLN` de 20:15:41 sem nenhum `ST`, mesmo
+comportamento já registrado no glossário (§ "SOLN": o SDM muda o status mas não
+grava `ST`). A linha de status só lê `ST`/`RE`/`RO`/`CL`/`CLREQ`, então o
+"Em andamento" de 20:15:20 durava até a resolução:
+
+```text
+14:46:30 -> 15:06:30 ............. 0:20:00
+19:17:29 -> 19:17:45 ............. 0:00:16
+20:01:00 -> 20:01:01 ............. 0:00:01
+07/11 20:15:20 -> 08/11 19:25:40 . 23:10:20
+total ............................ 23:30:37  (= BI, no segundo)
+```
+
+É o mesmo defeito do SDM 1639465, registrado em §73.5 como "possível defeito
+independente, a avaliar em outra rodada".
+
+### 81.2. Regra
+
+`#SolnReaberturaA2B` passa a se chamar `#SolnPausaA2B` (`#FARC_SolnPausaA2B`
+no painel). Um `SOLN` entra como evento inativo quando o próximo evento de
+status (ordem `system_time`, `act_log.id`):
+
+1. é a ida para "Reaberto" (regra de §73.5, sem mudança); **ou**
+2. sai de um status inativo (`origem_ativo = 0` em `#StatusEvA2B`, o mesmo
+   parser e a mesma lista de ativos da linha de status).
+
+SOLN seguido de evento que sai de status ativo não muda nada. A pausa vai do
+`SOLN` ao próximo evento, nos dois cálculos de status ([6.3.4] e motor LEAD
+[8B]).
+
+Origem gravada para o `SOLN` (usada só quando ele é o 1º evento de status, no
+segmento inicial de [6.3.5]): reabertura continua 1/1/0 (fila, como antes);
+nos demais, a origem do próximo evento, para o segmento inicial ficar igual ao
+de antes. Com isso a regra **só reduz** tempo: acrescenta um evento inativo,
+não cria segmento ativo e não muda o segmento inicial; o máximo dos dois
+cálculos também só pode cair.
+
+Antes de implementar, a versão "todo SOLN pausa" (§73.4) foi considerada; esta
+é mais estreita, porque exige a prova do evento seguinte. Na medição de §73.4
+(4.086 chamados, 24/01/2025 a 23/09/2026), fora das reaberturas só o 1639465
+mudou (10:12:37 -> 0:23:01).
+
+Esperado no 1745737: 0:20:00 + 0:00:16 + 0:00:01 + 0:00:21 + 0:00:25 =
+**0:21:03**, `Atende`, excedido 0.
+
+### 81.3. Arquivos
+
+- `queries/consulta_farc_a2b_protect4.sql` e `queries/consulta_faia_farc_painel.sql`:
+  mesma alteração nos dois. Só tabelas temporárias, nenhuma escrita em tabela
+  do banco.
+- `docs/farc-calculation.md`: seção 5, "SOLN como pausa".
+- `powerbi/consulta_faia_farc_power_bi.m`: **não regenerado** (não há
+  PowerShell neste ambiente). Regenerar com `tools/gerar_powerbi_m.ps1` depois
+  da validação.
+
+### 81.4. Validação — PARCIAL
+
+Critérios: população idêntica; nenhum chamado com tempo maior; 1745737 =
+0:21:03; 1639465 = 0:23:01 (se no período); cada chamado alterado explicado por
+um `SOLN` cujo próximo evento sai de status inativo; painel x consulta
+individual sem diferença.
+
+**Execução 1 (2026-12-02), consulta individual do FARC, fechamentos de
+01/11/2026 a 30/11/2026**, versão `4ae184f` (antes) x versão alterada (depois),
+mesmos parâmetros e mesmo `@Feriados`:
+
+```text
+população .................. 212 x 212, mesmos SDMs na mesma ordem
+chamados alterados ......... 1 (1745737)
+  Tempo de Atendimento ..... 23:30:37 -> 0:21:03  (= esperado)
+  Tempo Excedido ........... 11:30:37 -> 0:00:00
+  Meta ..................... Não Atende -> Atende
+  nHR_FARC / FARC .......... 11,51 / 3,45 -> 0,00 / 0,00
+demais 211 ................. todas as colunas iguais
+Não Atende no período ...... 5 -> 4
+soma nHR_FARC .............. 59,34 -> 47,83
+soma FARC .................. 17,80 -> 14,35
+```
+
+Pendente: período mais longo (o 1639465 é de 2025) e painel x consulta
+individual; regenerar o `.m` depois.
+
+## 82. 2026-12-07 — execução da §81: validação completa, `.m` regenerado e painel Protect4 atualizado
+
+A §81 tinha sido escrita em outro ambiente e ficou com a execução pendente. Ela
+chegou aqui no arquivo `ARQUIVO ZIP/Extracao_de_dados_A2B.zip` (o ZIP não foi
+alterado). A correção foi **recuperada, não reimplementada**: os quatro
+arquivos alterados do ZIP (`queries/consulta_farc_a2b_protect4.sql`,
+`queries/consulta_faia_farc_painel.sql`, `docs/farc-calculation.md` e este
+histórico) foram aplicados como patch sobre `4ae184f`, que é a base do ZIP e
+também o `origin/main`. A regra continua a de §81.2 (`#SolnPausaA2B` /
+`#FARC_SolnPausaA2B`). Ela não foi alterada para chegar aos 37 min do
+gerente; ver §82.7.
+
+### 82.1. Regressão — janela padrão do painel (12 ciclos, 24/11/2025 a 23/11/2026)
+
+Antes = `4ae184f`; depois = versão de §81. Mesmo dia, mesmo `docs/feriados.txt`,
+mesmos parâmetros, comparação SDM a SDM e coluna a coluna.
+
+```text
+consulta do painel ......... 2538 x 2538 linhas, mesmos SDMs na mesma ordem, sem duplicados
+chamados alterados ......... 2; iguais em todas as colunas: 2536; nenhum tempo aumentou
+  1745737 (Solicitação P1)   23:30:37 -> 0:21:03; excedido 11:30:37 -> 0;
+                             Não Atende -> Atende; nHR_FARC 11,51 -> 0; FARC 3,45 -> 0
+  1727378 (Incidente P2) ... 23:43:22 -> 2:19:12; continua Atende (excedido 0)
+soma nHR_FARC .............. 152,69 -> 141,18
+soma FARC .................. 45,79 -> 42,34
+Meta Atendimento Não Atende  21 -> 20
+FAIA ....................... sem mudança: nHR_FAIA 69,48; FAIA 6,91; Meta PA Não Atende 39
+consulta individual FARC ... os mesmos 2 chamados e os mesmos totais
+```
+
+Equivalência individual x painel (depois):
+
+- FAIA: 0 diferenças nas 25 colunas.
+- FARC: todos os cálculos iguais. Só `Data Abertura` (79 chamados) e `Data
+  Captura` (78) diferem, exatamente como antes da correção: o painel usa as
+  datas da metade FAIA (`powerbi/powerbi-query.md`, seção de equivalência).
+
+Tempo de execução (s), antes -> depois:
+
+| Consulta | Antes | Depois |
+|---|---|---|
+| painel, 12 ciclos | 61,7 | 58,3 |
+| individual FARC, 12 ciclos | 56,0 | 51,0 |
+| individual FAIA, 12 ciclos | 29,3 | (não muda) |
+| individual FARC, ciclo set/2025 | 5,1 | 4,0 |
+| painel, 16 ciclos | 62,0 | 68,2 |
+
+### 82.2. SDM 1727378 — segundo chamado alterado
+
+```text
+24/09/2026 21:27:44  ST    'Aguarda atendimento' -> 'Em andamento'
+24/09/2026 21:28:41  SOLN  "Chamado sendo agendado para aguardar resolução do chamado filho"
+                     (+ SLADELAY)
+25/09/2026 18:52:51  ST    'Agendado' -> 'Em andamento'
+```
+
+Mesmo padrão do 1745737: o `SOLN` levou o chamado para "Agendado" sem `ST`, e
+o próprio texto da solução diz que ele foi agendado. Antes, as 21:24:10 entre o
+`SOLN` e o próximo evento contavam como "Em andamento". Continua `Atende`.
+
+### 82.3. SDM 1639465 — rodada histórica
+
+O chamado é de 2025 (resolvido em 08/09/2025 19:23:48, fechado em
+12/09/2025) e está fora da janela padrão. A janela do painel **não foi
+alterada**. A validação usou rodadas à parte, só trocando o período numa cópia
+temporária da consulta:
+
+- Ciclo 24/08/2025 a 23/09/2025, consulta individual (185 chamados): só o
+  1639465 mudou, de 10:12:37 para **0:23:01** (= 4:41 + 17:30 + 0:31 + 0:19,
+  o esperado de §73.5). Já era `Atende`. `SOLN` em 08/09 09:33:53; o próximo
+  evento é "Agendado → Em andamento" às 19:23:29.
+- Painel com 16 ciclos (desde 24/07/2025): 3288 x 3288 linhas; 3 alterados
+  (1639465, 1727378 e 1745737); nenhum aumento. Soma FARC 49,18 -> 45,73;
+  soma nHR_FARC 163,99 -> 152,48; Não Atende 22 -> 21. FAIA igual (8,48 /
+  85,17; Meta PA Não Atende 45).
+
+### 82.4. Auditoria preventiva (2538 chamados da janela padrão, somente leitura)
+
+Para cada chamado, cada evento de status foi comparado com o status anterior
+reconstruído (destino do evento anterior x origem do evento atual).
+
+- 1099 eventos `SOLN`. Só 2 se encaixam em "`SOLN` → próximo evento sai de
+  status inativo, dentro da posse": 1745737 e 1727378, os mesmos da regressão.
+- 0 casos de "`SOLN` → próximo evento sai de status ativo". O ramo da regra que
+  deixa esses casos intactos não foi exercido nos dados.
+- Divergências destino/origem **sem** `SOLN` (sem impacto no FARC, nenhuma regra
+  nova):
+  - homologação e fechamento no mesmo segundo, depois da resolução;
+  - 1726896, divergência enquanto o chamado estava no COI (fora da posse);
+  - "Agendado → Em andamento" repetido (1697412, 1705003, 1714210) e "Aberto →
+    Em andamento" repetido (1718862) sem evento entre eles que mostre a mudança
+    intermediária. Os intervalos são de 1 a 4 min e todos os chamados são
+    `Atende`. **Limitação registrada:** sem evento que prove a mudança, não há
+    como saber quando ela aconteceu, e a regra não foi estendida.
+- 971 pares de eventos de status no mesmo segundo. A ordem por `act_log.id` já
+  aplicada nos dois cálculos resolve todos.
+
+### 82.5. Arquivos
+
+- `powerbi/consulta_faia_farc_power_bi.m`: regenerado pelo script oficial
+  (`.\tools\gerar_powerbi_m.ps1 -Consulta queries/consulta_faia_farc_painel.sql
+  -Saida powerbi\consulta_faia_farc_power_bi.m`), sem edição manual. O diff do
+  `.m` (+43/−16) é o mesmo do SQL do painel. O cabeçalho, o link do SharePoint
+  dos feriados (`SharePointFeriadosLink`), os parâmetros, a janela de 12 ciclos
+  e os nomes de colunas não mudaram. `tools/verificar_feriados.ps1`: tudo certo.
+- `powerbi/powerbi-query.md`: bloco "Registro da solução (`SOLN`) como pausa"
+  na seção das regras do FARC.
+- `powerbi/documentacao-powerbi-a2b.html`: item novo na seção 5 e data
+  "Atualizado em 07/12/2026". O arquivo continua sem aspas duplas.
+- `README.md`: frase apontando para `docs/farc-calculation.md` seção 5.
+- Nenhum outro projeto foi alterado. A regra é só da A2B/Protect4; o Virtual TI
+  já pausa em todo `SOLN` e foi verificado à parte, sem mudança.
+
+### 82.6. Painel Protect4 (Power BI Desktop)
+
+- Versões em uso: a cópia do SharePoint (24/11/2026) é mais nova que a local
+  (27/10/2026) e foi usada como base. Ela embutia exatamente o `.m` de
+  `4ae184f`.
+- Backups em `FAIA FARC/paineis-backup-2026-12-07/{local,sharepoint}/`:
+
+  | Painel | Cópia | SHA-256 (início) |
+  |---|---|---|
+  | Protect4 | local | `07CDF77F` |
+  | Protect4 | SharePoint | `E61B94EB` |
+  | Virtual TI | local | `58E6604D` |
+  | Virtual TI | SharePoint | `0088136C` |
+
+- Como foi feito:
+  1. Uma cópia da versão do SharePoint foi salva como PBIP.
+  2. No TMDL, só duas partições foram trocadas: o M da `Consulta` (= `.m` novo)
+     e o literal HTML da `Documentacao` (= HTML novo). Antes da troca, um
+     script conferiu que o conteúdo atual era exatamente a linha de base.
+  3. O PBIP foi reaberto e atualizado (refresh completo).
+  4. O resultado foi salvo como PBIX novo:
+     `FAIA FARC/Painéis/Protect4/painel-protect4-farc-soln-2026-12-07.pbix`
+     (SHA-256 `A514D262…`).
+- Conferido no modelo atualizado:
+  - o M das partições, byte a byte, é igual ao `.m`, ao HTML do repositório e
+    ao `Atualizacao` original;
+  - 2538 linhas e 2538 SDMs distintos, 12 ciclos;
+  - soma FARC 42,34, nHR_FARC 141,18, FAIA 6,91, nHR_FAIA 69,48;
+  - Meta Atendimento: 20 Não Atende; Meta PA: 39 Não Atende;
+  - 1745737 = 0:21:03 / Atende / FARC 0; 1727378 = 2:19:12 / Atende.
+- O arquivo é um ZIP válido, com `DataModel` e 4 páginas, e não é PBIP. O
+  relatório (`report.json`, páginas e visuais) é idêntico ao da base.
+- Diferença esperada: os visuais do AppSource "HTML Content" passaram de
+  1.6.x para 2.0.0.0. O PBIP não embute visuais públicos (só os lista em
+  `publicCustomVisuals`), e o Desktop baixa a versão atual da loja, como o
+  Service também faz. A página Documentação foi conferida na tela.
+- **Não publicado.** Os originais local e do SharePoint não foram alterados. A
+  publicação fica com o responsável, depois da revisão.
+
+### 82.7. Resposta ao questionamento do gerente (1745737)
+
+O painel mostrava 23:30:37 porque o `SOLN` de 07/11 20:15:41 levou o chamado
+para "Agendado" sem gravar `ST` (§81.1). Com a correção são **0:21:03**,
+`Atende`, excedido 0 e FARC 0.
+
+Os "pouco mais de 37 min" do gerente são 0:21:03 + 0:16:18 em "Aguarda
+atendimento" (06/11 14:44:31 → 14:46:30 = 1:59 e 07/11 20:01:01 → 20:15:20 =
+14:19). "Aguarda atendimento" é espera depois do trabalho e não conta
+(`docs/farc-calculation.md` seção 5); só a fila inicial "Aberto, aguarda
+atendimento" conta. A regra não foi alterada para chegar aos 37 min.

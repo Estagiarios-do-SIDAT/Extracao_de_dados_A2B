@@ -1102,38 +1102,65 @@ CROSS APPLY (SELECT q3 = CASE WHEN pp.ppos > 0 THEN CHARINDEX(N'''', s.resto, pp
 CROSS APPLY (SELECT q4 = CASE WHEN c3.q3 > 0 THEN CHARINDEX(N'''', s.resto, c3.q3 + 1) ELSE 0 END) AS c4
 CROSS APPLY (SELECT destino = CASE WHEN c4.q4 > c3.q3 THEN SUBSTRING(s.resto, c3.q3 + 1, c4.q4 - c3.q3 - 1) ELSE N'' END) AS dest;
 
--- SOLN seguido de reabertura (2026-10-06): quando o proximo evento de status
--- depois do SOLN e a ida para 'Reaberto' (RO), o trecho SOLN -> RO e periodo
--- resolvido e nao conta; o 'Reaberto' volta a contar. So esses SOLN entram como
--- pausa: SOLN sem reabertura seguinte nao muda a linha de status.
-IF OBJECT_ID('tempdb..#SolnReaberturaA2B') IS NOT NULL DROP TABLE #SolnReaberturaA2B;
+-- SOLN como pausa (2026-10-06; ampliado em 2026-12-02): o SDM pode mudar o
+-- status no SOLN sem gravar um ST. A prova e o PROXIMO evento de status depois
+-- do SOLN (ordem system_time, act_log.id):
+--   - ida para 'Reaberto' (RO): o trecho SOLN -> RO e periodo resolvido;
+--   - evento que SAI de um status inativo (origem_ativo = 0), por exemplo
+--     "de 'Agendado' para 'Em andamento'": o chamado ja estava parado, entao a
+--     mudanca nao gravada aconteceu no SOLN (SDM 1745737: 07/11/2026 20:15:41;
+--     SDM 1639465: 08/09/2025 09:33:53).
+-- Nesses casos o SOLN entra como evento inativo e a pausa vai do SOLN ao proximo
+-- evento. SOLN seguido de evento que sai de status ativo (o analista registrou a
+-- solucao e continuou trabalhando) nao muda a linha de status.
+IF OBJECT_ID('tempdb..#SolnPausaA2B') IS NOT NULL DROP TABLE #SolnPausaA2B;
 SELECT
     b.id,
     al.system_time AS ev_epoch,
-    al.log_id
-INTO #SolnReaberturaA2B
+    al.log_id,
+    r.reabertura,
+    pe.origem_ativo,
+    pe.origem_aberto,
+    pe.origem_andamento
+INTO #SolnPausaA2B
 FROM #BaseEscopo_FARC_P4 AS b
 JOIN #LogEscopo AS al
     ON al.call_req_id = b.persid
 CROSS APPLY (
-    SELECT TOP (1) s.resto
+    SELECT TOP (1) s.resto, s.ev_epoch, s.log_id
     FROM #StatusRaw AS s
     WHERE s.id = b.id
       AND (s.ev_epoch > al.system_time
            OR (s.ev_epoch = al.system_time AND s.log_id > al.log_id))
     ORDER BY s.ev_epoch, s.log_id
 ) AS prox
+JOIN #StatusEvA2B AS pe
+    ON pe.id = b.id
+   AND pe.ev_epoch = prox.ev_epoch
+   AND pe.log_id = prox.log_id
+CROSS APPLY (
+    SELECT reabertura = CASE
+        WHEN prox.resto COLLATE Latin1_General_CI_AI LIKE N'%para ''Reaberto''%'
+          OR prox.resto COLLATE Latin1_General_CI_AI LIKE N'%to ''Reopened''%'
+            THEN 1 ELSE 0 END
+) AS r
 WHERE al.system_time IS NOT NULL
   AND al.[type] = 'SOLN'
   AND (b.close_date IS NULL OR al.system_time <= b.close_date)
-  AND (   prox.resto COLLATE Latin1_General_CI_AI LIKE N'%para ''Reaberto''%'
-       OR prox.resto COLLATE Latin1_General_CI_AI LIKE N'%to ''Reopened''%');
+  AND (r.reabertura = 1 OR pe.origem_ativo = 0);
 
--- Origem tratada como a fila inicial, so para o raro caso de o SOLN ser o 1o
--- evento de status.
+-- A origem do SOLN so e usada quando ele e o 1o evento de status (segmento
+-- inicial em [6.3.5]). SOLN de reabertura: origem tratada como a fila inicial,
+-- como antes. Demais: a mesma origem do proximo evento, para que o segmento
+-- inicial fique igual ao que seria sem o SOLN (a pausa nunca soma tempo).
 INSERT INTO #StatusEvA2B (id, ev_epoch, log_id, destino_ativo, origem_ativo, destino_aberto, origem_aberto, destino_andamento, origem_andamento)
-SELECT sr.id, sr.ev_epoch, sr.log_id, 0, 1, 0, 1, 0, 0
-FROM #SolnReaberturaA2B AS sr;
+SELECT sr.id, sr.ev_epoch, sr.log_id, 0,
+       CASE WHEN sr.reabertura = 1 THEN 1 ELSE sr.origem_ativo END,
+       0,
+       CASE WHEN sr.reabertura = 1 THEN 1 ELSE sr.origem_aberto END,
+       0,
+       CASE WHEN sr.reabertura = 1 THEN 0 ELSE sr.origem_andamento END
+FROM #SolnPausaA2B AS sr;
 
 CREATE INDEX IX_StatusEvA2B_id_epoch ON #StatusEvA2B(id, ev_epoch);
 
@@ -1483,13 +1510,13 @@ IF OBJECT_ID('tempdb..#StatusEventosLead') IS NOT NULL DROP TABLE #StatusEventos
 
     UNION ALL
 
-    -- SOLN seguido de reabertura (2026-10-06): pausa ate o RO (ver [6.3.4]).
+    -- SOLN como pausa (ver [6.3.4]): pausa ate o proximo evento de status.
     SELECT
         sr.id,
         sr.ev_epoch,
         sr.log_id,
         0 AS is_em_andamento
-    FROM #SolnReaberturaA2B AS sr
+    FROM #SolnPausaA2B AS sr
     JOIN #BaseEscopo_FARC_P4 AS b
         ON b.id = sr.id
     WHERE sr.ev_epoch >= ISNULL(b.inicio_contagem_epoch, sr.ev_epoch)

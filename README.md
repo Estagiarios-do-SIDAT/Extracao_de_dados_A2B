@@ -57,6 +57,8 @@ A consulta calcula o tempo considerado válido para o atendimento do chamado e c
 - `nHR_FARC`;
 - valor final do FARC.
 
+Quais status contam e quais pausam a contagem, inclusive o registro da solução (`SOLN`) que muda o status sem gravar `ST`, está em [cálculo do FARC](docs/farc-calculation.md), seção 5.
+
 ## Consultas principais
 
 A Protect4 tem dois grupos de arquivos, com finalidades diferentes.

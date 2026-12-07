@@ -92,7 +92,14 @@ Contam três status: "Em andamento", "Aberto, aguarda atendimento" (a fila inici
 
 "Reaberto" conta por orientação do gerente (2026-10-06): quando o analista encerra o chamado por engano como "Resolvido, concluído", o correto é reabrir e pôr o status certo, e esse tempo é de atendimento. Como os outros status, só conta dentro da posse da A2B. Se o chamado já chega na A2B em "Reaberto", ligado por outro grupo, esse trecho não conta (seção 7.1). O `Indicador Reabertura` continua sendo só um indicador: ele diz que houve reabertura e não soma tempo.
 
-**SOLN seguido de reabertura.** Quando o próximo evento de status depois de um `SOLN` é a reabertura (`RO`, "Resolvido, concluído" → "Reaberto"), o trecho `SOLN → RO` é período resolvido e não conta; o "Reaberto" volta a contar. A pausa vai exatamente do `SOLN` ao `RO`. Um `SOLN` sem reabertura em seguida não muda a linha de status. No fluxo `Em andamento → SOLN → Reaberto → Em homologação`:
+**SOLN como pausa.** O `SOLN` é o registro da solução (no SDM aparece como "Encerrar chamado"). Ao registrá-lo, o analista pode mudar o status do chamado, e o SDM **não grava** um `ST` dessa mudança. Quem prova que ela aconteceu é o **próximo evento de status** depois do `SOLN`. O `SOLN` vira pausa em dois casos:
+
+* o próximo evento é a reabertura (`RO`, "Resolvido, concluído" → "Reaberto"): o trecho `SOLN → RO` é período resolvido e não conta; o "Reaberto" volta a contar;
+* o próximo evento **sai de um status que não conta** (por exemplo, "de 'Agendado' para 'Em andamento'"): o chamado já estava parado, então a mudança não gravada aconteceu no `SOLN`.
+
+A pausa vai do `SOLN` até esse próximo evento. Se o próximo evento sai de um status que conta (o analista registrou a solução e continuou trabalhando), o `SOLN` não muda nada.
+
+No fluxo `Em andamento → SOLN → Reaberto → Em homologação`:
 
 | Trecho | Conta? |
 |---|---|
@@ -101,7 +108,9 @@ Contam três status: "Em andamento", "Aberto, aguarda atendimento" (a fila inici
 | "Reaberto" até o próximo status | sim |
 | Em homologação | não |
 
-A regra vale nos dois cálculos de status (Cálculo 1 e Cálculo 2). O motor de rotina (intervalo abertura → fechamento) não muda.
+Exemplo do segundo caso (SDM 1745737, P1): "Em andamento" às 20:15:20 de 07/11, `SOLN` às 20:15:41 (o chamado foi para "Agendado" sem `ST`) e o próximo evento é "Agendado → Em andamento" às 19:25:15 de 08/11. Sem a regra, as 23:10:20 entre 20:15:20 e a resolução contavam como "Em andamento"; com ela, contam só os 21 s até o `SOLN` e os 25 s finais.
+
+A regra vale nos dois cálculos de status (Cálculo 1 e Cálculo 2) e **só pode reduzir** o tempo: ela acrescenta um evento que não conta e nunca cria trecho ativo. Quando o `SOLN` é o primeiro evento de status do chamado, o trecho inicial usa a mesma origem do evento seguinte, então fica igual ao que seria sem o `SOLN`. O motor de rotina (intervalo abertura → fechamento) não muda.
 
 **De onde vêm os status.** A linha de status usa só os registros de status do próprio chamado: `ST`, `RE`, `RO`, `CL` e `CLREQ`. O texto da transição é procurado em `description` e `action_desc`. Um `REL_TICKET` ("Requisição de mudança: … Status alterado de 'RDM' para 'Aprovada'") traz o status de uma mudança relacionada e é ignorado. Os dois cálculos de status seguem essa regra.
 

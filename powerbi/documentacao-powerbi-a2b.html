@@ -4,7 +4,7 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <div style='font-family:Segoe UI,Arial,sans-serif;font-size:13px;line-height:1.5;color:#1f2328;background:#ffffff;padding:16px;max-width:900px'>
 
 <h1 style='font-size:20px;margin:0 0 4px 0;color:#0b3d6b'>Painel FAIA e FARC — A2B / Protect4</h1>
-<p style='margin:0 0 12px 0;color:#57606a'>Como a fonte de dados deste painel funciona e como mantê-la. Atualizado em 07/10/2026.</p>
+<p style='margin:0 0 12px 0;color:#57606a'>Como a fonte de dados deste painel funciona e como mantê-la. Atualizado em 07/12/2026.</p>
 
 <div style='background:#eef5fc;border-left:4px solid #0b5cad;padding:10px 12px;margin:0 0 16px 0'>
 <b>Em uma linha:</b> pela consulta consolidada do Power BI, o painel mostra os chamados da A2B/Protect4 <b>encerrados nos últimos 12 ciclos completos</b> — cada ciclo vai do dia 24 ao dia 23 do mês seguinte —, com FAIA e FARC na mesma linha. A janela avança sozinha a cada dia 24.
@@ -42,6 +42,7 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <ul style='margin-top:4px'>
 <li><b>Calendário por severidade:</b> P1 e P2 contam <b>corrido</b> (24h, com fim de semana e feriado); P3, P4 e P5 contam <b>comercial</b> (segunda a sexta, 08:00–20:00, sem feriados e pontos facultativos do TCU).</li>
 <li><b>Posse e reposse:</b> a contagem começa quando o chamado entra no grupo Fornecedores - A2B. Se ele sai e volta, o FARC soma todas as janelas de posse; tempo em outro grupo não conta.</li>
+<li><b>Registro da solução (SOLN) como pausa:</b> ao registrar a solução, o analista pode mudar o status (por exemplo, para Agendado) sem que o SDM grave essa mudança. O próximo evento de status é a prova: se ele é a reabertura ou sai de um status que não conta (como Agendado para Em andamento), o trecho entre o SOLN e esse evento não conta no FARC. Se ele sai de um status que conta, nada muda. A regra só reduz o Tempo de Atendimento.</li>
 <li><b>Uma linha por chamado.</b> Um chamado que só existe no escopo do FARC aparece com as colunas do FAIA vazias; ele não some.</li>
 </ul>
 

@@ -264,6 +264,13 @@ Um chamado pode atender o FAIA (alguém pegou em 5 minutos) e estourar o FARC (s
 - **Posse** é o período em que o chamado esteve com o grupo A2B.
 - **Reposse** é quando o chamado sai do grupo e depois volta. Nesse caso existem várias janelas de posse, e o FARC **soma todas** — não só a última. Tempo que o chamado passou em outro grupo não conta.
 
+**Registro da solução (`SOLN`) como pausa:**
+
+- Ao registrar a solução ("Encerrar chamado" no SDM), o analista pode mudar o status — por exemplo, para "Agendado" — e o SDM **não grava** o registro de status dessa mudança.
+- Quem prova a mudança é o **próximo evento de status**. O trecho do `SOLN` até ele **não conta** quando esse evento é a reabertura ("Resolvido, concluído" → "Reaberto") ou quando ele **sai de um status que não conta** (como "Agendado" → "Em andamento").
+- Se o próximo evento sai de um status que conta, o analista continuou trabalhando e nada muda.
+- A regra só pode **reduzir** o Tempo de Atendimento. Detalhes e exemplos em [`docs/farc-calculation.md`](../docs/farc-calculation.md) (seção 5).
+
 **Uma linha por chamado:**
 
 - Cada chamado aparece **uma única vez**.
