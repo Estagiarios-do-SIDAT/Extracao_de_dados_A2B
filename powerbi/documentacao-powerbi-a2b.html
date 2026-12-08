@@ -1,19 +1,19 @@
-<!-- Documentacao do painel FAIA/FARC da A2B/Protect4 para o visual HTML Content.
+<!-- Documentacao do painel FAIA/FARC da Protect4 para o visual HTML Content.
 Fonte oficial: powerbi/powerbi-query.md. Em caso de divergencia, vale ela.
 Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <div style='font-family:Segoe UI,Arial,sans-serif;font-size:13px;line-height:1.5;color:#1f2328;background:#ffffff;padding:16px;max-width:900px'>
 
-<h1 style='font-size:20px;margin:0 0 4px 0;color:#0b3d6b'>Painel FAIA e FARC — A2B / Protect4</h1>
-<p style='margin:0 0 12px 0;color:#57606a'>Como a fonte de dados deste painel funciona e como mantê-la. Atualizado em 07/12/2026.</p>
+<h1 style='font-size:20px;margin:0 0 4px 0;color:#0b3d6b'>Painel FAIA e FARC — Protect4</h1>
+<p style='margin:0 0 12px 0;color:#57606a'>Como a fonte de dados deste painel funciona e como mantê-la. Atualizado em 08/12/2026.</p>
 
 <div style='background:#eef5fc;border-left:4px solid #0b5cad;padding:10px 12px;margin:0 0 16px 0'>
-<b>Em uma linha:</b> pela consulta consolidada do Power BI, o painel mostra os chamados da A2B/Protect4 <b>encerrados nos últimos 12 ciclos completos</b> — cada ciclo vai do dia 24 ao dia 23 do mês seguinte —, com FAIA e FARC na mesma linha. A janela avança sozinha a cada dia 24.
+<b>Em uma linha:</b> pela consulta consolidada do Power BI, o painel mostra os chamados da Protect4 <b>encerrados nos últimos 12 ciclos completos</b> — cada ciclo vai do dia 24 ao dia 23 do mês seguinte —, com FAIA e FARC na mesma linha. A janela avança sozinha a cada dia 24.
 </div>
 
 <h2 style='font-size:16px;color:#0b3d6b;border-bottom:1px solid #d0d7de;padding-bottom:4px'>1. O que é medido</h2>
 <ul style='margin-top:4px'>
 <li><b>FAIA</b> — quanto se <b>esperou até alguém começar a atender</b>: da entrada do chamado no grupo Fornecedores - A2B até a primeira ida para Em andamento. Se o chamado nasceu no grupo, conta da abertura. FAIA = nHR_FAIA × <b>0,1</b>.</li>
-<li><b>FARC</b> — quanto tempo <b>se trabalhou no chamado até resolvê-lo</b>: soma o tempo ativo em todas as janelas de posse do A2B. FARC = nHR_FARC × <b>0,3</b>.</li>
+<li><b>FARC</b> — quanto tempo <b>se trabalhou no chamado até resolvê-lo</b>: soma o tempo ativo em todas as janelas de posse do Protect4. FARC = nHR_FARC × <b>0,3</b>.</li>
 <li>São indicadores independentes: um chamado pode atender um e estourar o outro.</li>
 <li>O <b>nHR é proporcional</b>: 1h30 de atraso aparece como <b>1,50</b>, nunca como 2.</li>
 </ul>
@@ -27,7 +27,7 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <h2 style='font-size:16px;color:#0b3d6b;border-bottom:1px solid #d0d7de;padding-bottom:4px'>4. Período da consulta do Power BI: últimos 12 ciclos (24 → 23)</h2>
 <p>Vale para a consulta consolidada usada pelo relatório. As consultas individuais de FAIA e FARC têm período próprio, informado no próprio arquivo.</p>
 <table style='border-collapse:collapse;width:100%;margin:6px 0 10px 0'>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa;width:30%'><b>Ciclo</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>começa às 00:00:00 do dia 24 e termina ao final do dia 23 do mês seguinte — regra da A2B/Protect4. Na consulta, é um intervalo fechado no início e aberto no fim (&gt;= dia 24 e &lt; dia 24 do mês seguinte), de modo que nenhum registro do dia 23 se perde por fração de segundo</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa;width:30%'><b>Ciclo</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>começa às 00:00:00 do dia 24 e termina ao final do dia 23 do mês seguinte — regra da Protect4. Na consulta, é um intervalo fechado no início e aberto no fim (&gt;= dia 24 e &lt; dia 24 do mês seguinte), de modo que nenhum registro do dia 23 se perde por fração de segundo</td></tr>
 <tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Quantidade</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>12 ciclos completos (parâmetro @PBI_QuantidadeCiclos)</td></tr>
 <tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Ciclo em andamento</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>nunca entra</td></tr>
 <tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Filtro</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>data de <b>fechamento</b> do chamado, no horário do Brasil (GMT-3)</td></tr>
@@ -43,6 +43,7 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <li><b>Calendário por severidade:</b> P1 e P2 contam <b>corrido</b> (24h, com fim de semana e feriado); P3, P4 e P5 contam <b>comercial</b> (segunda a sexta, 08:00–20:00, sem feriados e pontos facultativos do TCU).</li>
 <li><b>Posse e reposse:</b> a contagem começa quando o chamado entra no grupo Fornecedores - A2B. Se ele sai e volta, o FARC soma todas as janelas de posse; tempo em outro grupo não conta.</li>
 <li><b>Registro da solução (SOLN) como pausa:</b> ao registrar a solução, o analista pode mudar o status (por exemplo, para Agendado) sem que o SDM grave essa mudança. O próximo evento de status é a prova: se ele é a reabertura ou sai de um status que não conta (como Agendado para Em andamento), o trecho entre o SOLN e esse evento não conta no FARC. Se ele sai de um status que conta, nada muda. A regra só reduz o Tempo de Atendimento.</li>
+<li><b>Agendado não conta no primeiro atendimento</b> (desde 08/12/2026): o tempo em Agendado entre a entrada no grupo e a captura é descontado do Tempo Primeiro Atendimento, com o mesmo calendário do FAIA. O agendamento não é a captura; a captura continua sendo o primeiro Em andamento.</li>
 <li><b>Uma linha por chamado.</b> Um chamado que só existe no escopo do FARC aparece com as colunas do FAIA vazias; ele não some.</li>
 </ul>
 
@@ -56,7 +57,7 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <p><b>Use as colunas terminadas em (s) em medidas.</b> As colunas HH:MM:SS são texto e servem só para leitura.</p>
 
 <h2 style='font-size:16px;color:#0b3d6b;border-bottom:1px solid #d0d7de;padding-bottom:4px'>7. Manutenção no Power Query</h2>
-<p><b>Onde fica o SQL:</b> Página Inicial › <b>Transformar dados</b> › selecione a consulta da A2B › <b>Editor Avançado</b>: o SQL está no texto <b>SqlTexto</b>. Depois de editar: <b>Concluído</b> › <b>Fechar e aplicar</b>, e aprove a <b>consulta nativa</b> quando o Power BI pedir. Os feriados <b>não</b> ficam no SQL.</p>
+<p><b>Onde fica o SQL:</b> Página Inicial › <b>Transformar dados</b> › selecione a consulta da Protect4 › <b>Editor Avançado</b>: o SQL está no texto <b>SqlTexto</b>. Depois de editar: <b>Concluído</b> › <b>Fechar e aplicar</b>, e aprove a <b>consulta nativa</b> quando o Power BI pedir. Os feriados <b>não</b> ficam no SQL.</p>
 
 <h3 style='font-size:14px;margin:10px 0 4px 0'>Aumentar ou reduzir a quantidade de ciclos</h3>
 <p>A primeira instrução do SQL, no início de SqlTexto, é:</p>
@@ -80,10 +81,10 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <ol style='margin-top:4px'>
 <li>Abra o <b>feriados.txt</b> no SharePoint e adicione, corrija ou apague a data na seção certa. Não cadastre sábado nem domingo.</li>
 <li>Salve. A próxima atualização do painel já usa a lista nova: não é preciso mudar o SQL nem republicar o relatório.</li>
-<li>Mantenha igual a cópia docs/feriados.txt dos repositórios Virtual TI, Decision e A2B, usada pelas consultas de referência.</li>
+<li>Mantenha igual a cópia docs/feriados.txt dos repositórios Virtual TI, Decision e Protect4, usada pelas consultas de referência.</li>
 <li>Data inválida, repetida ou fora do formato, ou arquivo inacessível <b>falham a atualização</b> com mensagem; o painel nunca é calculado sem feriados.</li>
 </ol>
-<p><b>Efeito:</b> o dia cadastrado deixa de contar como tempo <b>comercial</b> (P3 a P5). P1 e P2 não mudam. Os valores só mudam depois de atualizar, e podem mudar para chamados de ciclos já carregados. Incluir uma data <b>muda resultado</b>: na A2B, valide antes de publicar.</p>
+<p><b>Efeito:</b> o dia cadastrado deixa de contar como tempo <b>comercial</b> (P3 a P5). P1 e P2 não mudam. Os valores só mudam depois de atualizar, e podem mudar para chamados de ciclos já carregados. Incluir uma data <b>muda resultado</b>: na Protect4, valide antes de publicar.</p>
 
 <div style='background:#fff8e6;border-left:4px solid #bf8700;padding:10px 12px;margin:10px 0'>
 <b>Situação do cadastro:</b> calendário do TCU de 2025 e 2026 completos (Portarias-TCU nº 10, 67, 157 e 176/2025; nº 1 e 93/2026), incluindo 29/06/2026, acrescentado pela Portaria-TCU nº 93/2026. <b>2027 ainda não está cadastrado.</b> Revise sempre que a janela alcançar um ano novo e sempre que o TCU alterar o calendário do ano corrente.
@@ -114,5 +115,5 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <li><b>Tipos:</b> devem aparecer Incidente, Solicitação e Problema.</li>
 </ol>
 
-<p style='margin-top:16px;color:#57606a;font-size:12px'>Documentação completa e histórico técnico ficam no repositório interno de manutenção da A2B/Protect4, usado apenas pela equipe responsável pelo relatório.</p>
+<p style='margin-top:16px;color:#57606a;font-size:12px'>Documentação completa e histórico técnico ficam no repositório interno de manutenção da Protect4, usado apenas pela equipe responsável pelo relatório.</p>
 </div>

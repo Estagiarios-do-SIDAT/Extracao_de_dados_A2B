@@ -58,7 +58,7 @@ As partes mais importantes são:
 
 ## 2. Resumo rápido da lógica
 
-Tudo gira em torno de duas datas já calculadas em etapas anteriores: a **Data Abertura** (quando o chamado entrou na posse do grupo A2B) e a **Data Captura** (primeiro "Em andamento" depois disso).
+Tudo gira em torno de duas datas já calculadas em etapas anteriores: a **Data Abertura** (quando o chamado entrou na posse do grupo Protect4) e a **Data Captura** (primeiro "Em andamento" depois disso).
 
 A partir delas, o cálculo segue esta sequência:
 
@@ -80,6 +80,15 @@ Dois pontos guiam todo o cálculo:
 2. **O excedente é o tempo menos a meta.** O `primeiro_excedido_seg` pega o `tempo_primeiro_seg` e subtrai a meta de início da severidade. Se ficou dentro da meta, o excedente é zero. É desse excedente que saem o `nHR_FAIA` (horas proporcionais, com casas decimais) e o `FAIA` (`nHR_FAIA × 0,1`).
 
 Em resumo: o tempo vira excedente, e o excedente vira o valor do FAIA.
+
+**Desconto do `Agendado` (decisão de 2026-12-08).** Desde 2026-12-08 o `tempo_primeiro_seg` é o tempo entre a Data Abertura e a Data Captura **menos o tempo em "Agendado"** nesse intervalo (bloco `[8.2]` do SQL, tabelas `#FAIA_AgendadoTrecho` e `#FAIA_AgendadoSeg`):
+
+- a linha do tempo de status sai dos registros `ST`, `RE`, `RO`, `CL` e `CLREQ` com o texto "Status alterado de 'X' para 'Y'": na abertura vale a origem do primeiro evento (chamado que já chega agendado); a partir de cada evento vale o destino; um `SOLN` cujo evento seguinte sai de "Agendado" também abre trecho agendado;
+- os trechos em "Agendado" são recortados em [Data Abertura, Data Captura] e medidos com o mesmo calendário do chamado: corrido (P1/P2) ou comercial (P3 a P5, sem fim de semana, feriado e ponto facultativo);
+- a soma é subtraída de `segundos_corridos` ou `segundos_comerciais`, nunca abaixo de zero. Os trechos vêm de uma só linha do tempo e não se sobrepõem, então nada é descontado duas vezes;
+- o agendamento **não** é a captura: a Data Captura continua sendo o primeiro "Em andamento", com os fallbacks existentes.
+
+Em 12 ciclos mudaram 1671687 (12:00:00 → 0:00:00, `Não Atende` → `Atende`) e 1697412 (3:37:20 → 0:00:00, já `Atende`). 1745737 (0:21:03, `Atende`) e 1727378 (2:19:12) não mudam.
 
 [Voltar ao índice](#indice)
 
@@ -589,7 +598,7 @@ O calendário afeta **somente** a contagem comercial (P3, P4 e P5). P1 e P2 são
 
 - os pontos facultativos de **2027** ainda não foram cadastrados no arquivo;
 - até 2026-10-06 esta consulta não tinha `2025-12-24` e `2025-12-31`, presentes no FARC Protect4 e no painel. Com o arquivo de feriados, as três consultas leem a mesma lista e a diferença acabou: 4 rotinas abertas nesses dias (1666461, 1666507, 1667392, 1667408) passaram a ter `Tempo Primeiro Atendimento` 0:00:00, o mesmo valor do painel; nenhuma meta mudou. As duas datas estão na Portaria-TCU nº 10/2025;
-- desde 2026-10-07 a lista é o calendário do TCU completo de 2025 (antes a A2B só tinha as datas a partir de 27/10/2025); os anos anteriores a 2025 só têm os feriados fixos.
+- desde 2026-10-07 a lista é o calendário do TCU completo de 2025 (antes a Protect4 só tinha as datas a partir de 27/10/2025); os anos anteriores a 2025 só têm os feriados fixos.
 
 [Voltar ao índice](#indice)
 

@@ -2,19 +2,19 @@
 
 Explicação simples de como a consulta `consulta\_farc\_a2b\_protect4.sql` chega no Tempo de Atendimento de cada chamado. Cada passo tem a explicação em linguagem do dia a dia e, logo abaixo, o trecho real do SQL que faz aquilo.
 
-A ideia central: o Tempo de Atendimento é como um **cronômetro** que só fica ligado nos pedaços em que a A2B está cuidando do chamado. Não é "fim menos começo"; é a soma dos pedaços que valem.
+A ideia central: o Tempo de Atendimento é como um **cronômetro** que só fica ligado nos pedaços em que a Protect4 está cuidando do chamado. Não é "fim menos começo"; é a soma dos pedaços que valem.
 
 \---
 
 ## 1\. Quais chamados entram
 
-Só entra o chamado fechado, no período, do grupo A2B, do tipo Incidente/Solicitação/Problema e que terminou em um status de encerramento (por código, não por texto).
+Só entra o chamado fechado, no período, do grupo Protect4, do tipo Incidente/Solicitação/Problema e que terminou em um status de encerramento (por código, não por texto).
 
 No SQL:
 
 ```sql
 INSERT INTO #EscopoIds(id, FonteFornecedor)
-SELECT b.id, N'Grupo atual A2B/Protect4'
+SELECT b.id, N'Grupo atual Protect4'
 FROM #Base AS b
 WHERE b.group\_id = @FornecedorGrupo
   AND b.\[type] IN ('I', 'R', 'P')
@@ -29,7 +29,7 @@ O filtro de "fechado no período" já foi aplicado antes, ao montar `#CRPeriodo`
 
 ## 2\. Quando o cronômetro começa
 
-O começo não é quando o chamado nasceu, e sim quando ele **entra na posse da A2B**. Se não houver registro dessa entrada, usa-se a abertura.
+O começo não é quando o chamado nasceu, e sim quando ele **entra na posse da Protect4**. Se não houver registro dessa entrada, usa-se a abertura.
 
 No SQL (tabela `#InicioContagemA2B`):
 
@@ -37,13 +37,13 @@ No SQL (tabela `#InicioContagemA2B`):
 COALESCE(eg.entrada\_grupo\_epoch, b.open\_date) AS inicio\_contagem\_epoch
 ```
 
-`eg.entrada\_grupo\_epoch` é a transferência para a A2B, achada no histórico de grupo (`View\_Audit\_Group`, `audit\_log` ou o texto do `act\_log`).
+`eg.entrada\_grupo\_epoch` é a transferência para a Protect4, achada no histórico de grupo (`View\_Audit\_Group`, `audit\_log` ou o texto do `act\_log`).
 
 \---
 
 ## 3\. A captura (primeiro "Em andamento")
 
-A captura é a primeira vez que o chamado vai para "Em andamento" depois de entrar na A2B. Cuidado: linhas como "Em andamento -> Agendado" também contêm o texto "Em andamento", então o filtro exige o destino exato.
+A captura é a primeira vez que o chamado vai para "Em andamento" depois de entrar na Protect4. Cuidado: linhas como "Em andamento -> Agendado" também contêm o texto "Em andamento", então o filtro exige o destino exato.
 
 No SQL (tabela `#CapturaStatus`):
 
@@ -90,7 +90,7 @@ Por que nunca é usado? O Plano C só entraria se o chamado não tivesse data de
 
 Contam três status: "Em andamento", "Aberto, aguarda atendimento" (a fila inicial) e "Reaberto". Qualquer outro pausa o cronômetro. A lista é explícita, e não o campo `cr_stat.hold`: o cadastro também marca com `hold = 0` status terminais, administrativos e de problema/mudança, que não são atendimento. "Aguarda atendimento" tem `hold = 0` e continua sem contar: foi avaliado e reprovado pelo impacto (em 12 ciclos, +983 h em 1.061 chamados, FARC total de 38,33 para 129,76 e 12 chamados passando a "Não Atende").
 
-"Reaberto" conta por orientação do gerente (2026-10-06): quando o analista encerra o chamado por engano como "Resolvido, concluído", o correto é reabrir e pôr o status certo, e esse tempo é de atendimento. Como os outros status, só conta dentro da posse da A2B. Se o chamado já chega na A2B em "Reaberto", ligado por outro grupo, esse trecho não conta (seção 7.1). O `Indicador Reabertura` continua sendo só um indicador: ele diz que houve reabertura e não soma tempo.
+"Reaberto" conta por orientação do gerente (2026-10-06): quando o analista encerra o chamado por engano como "Resolvido, concluído", o correto é reabrir e pôr o status certo, e esse tempo é de atendimento. Como os outros status, só conta dentro da posse da Protect4. Se o chamado já chega na Protect4 em "Reaberto", ligado por outro grupo, esse trecho não conta (seção 7.1). O `Indicador Reabertura` continua sendo só um indicador: ele diz que houve reabertura e não soma tempo.
 
 **SOLN como pausa.** O `SOLN` é o registro da solução (no SDM aparece como "Encerrar chamado"). Ao registrá-lo, o analista pode mudar o status do chamado, e o SDM **não grava** um `ST` dessa mudança. Quem prova que ela aconteceu é o **próximo evento de status** depois do `SOLN`. O `SOLN` vira pausa em dois casos:
 
@@ -137,7 +137,7 @@ Pegadinha: "Aberto, aguarda atendimento" (fila inicial) conta; "Aguarda atendime
 
 ## 6\. O chamado pode sair e voltar (reposse)
 
-Cada período em que o chamado está com a A2B é uma "janela". A consulta soma todas as janelas, não só a última. Ela monta a linha do tempo de grupo e mantém só os trechos em que o grupo é A2B.
+Cada período em que o chamado está com a Protect4 é uma "janela". A consulta soma todas as janelas, não só a última. Ela monta a linha do tempo de grupo e mantém só os trechos em que o grupo é Protect4.
 
 No SQL (tabela `#JanelasA2B`):
 
@@ -158,20 +158,20 @@ WHERE o.is\_a2b = 1
 
 ## 7\. Dois ajustes finos no tempo ativo
 
-### 7.1. O "Em andamento" herdado conta a partir da entrada na A2B
+### 7.1. O "Em andamento" herdado conta a partir da entrada na Protect4
 
-"Em andamento" **herdado** é quando o chamado entra na A2B já em "Em andamento": o status foi ligado antes, enquanto o chamado estava com outro grupo, e continua ligado no momento da transferência.
+"Em andamento" **herdado** é quando o chamado entra na Protect4 já em "Em andamento": o status foi ligado antes, enquanto o chamado estava com outro grupo, e continua ligado no momento da transferência.
 
-Nesse caso, o cronômetro da A2B começa **na própria entrada na A2B**:
+Nesse caso, o cronômetro da Protect4 começa **na própria entrada na Protect4**:
 
 * o tempo anterior à entrada não conta (era de outro grupo);
-* o tempo depois de o chamado sair da A2B não conta;
+* o tempo depois de o chamado sair da Protect4 não conta;
 * a partir da entrada valem as regras normais: a primeira ida para um status de pausa (Aguarda atendimento, Agendado, Em homologação...) para o cronômetro, e o terminal corta a contagem;
 * se o chamado sai e volta já em "Em andamento", cada volta conta a partir da sua própria entrada.
 
-> \*Exemplo:\* chamado em "Em andamento" desde 13:00 com outro grupo, entra na A2B às 14:00 e vai para "Aguarda atendimento" às 16:00. Contam **2h** (14:00 → 16:00). As 13:00 → 14:00 não contam.
+> \*Exemplo:\* chamado em "Em andamento" desde 13:00 com outro grupo, entra na Protect4 às 14:00 e vai para "Aguarda atendimento" às 16:00. Contam **2h** (14:00 → 16:00). As 13:00 → 14:00 não contam.
 
-A fila "Aberto, aguarda atendimento" também conta desde a entrada, como sempre. Já um "Reaberto" ligado por outro grupo antes da entrada não conta: só conta o "Reaberto" que começa com o chamado na A2B.
+A fila "Aberto, aguarda atendimento" também conta desde a entrada, como sempre. Já um "Reaberto" ligado por outro grupo antes da entrada não conta: só conta o "Reaberto" que começa com o chamado na Protect4.
 
 Esta regra só define onde começa o trecho herdado. Ela não reativa o antigo motor "Normal" (V10), que contava a partir da captura e não reconhecia todas as pausas.
 
@@ -181,7 +181,7 @@ Quando o chamado é criado, o sistema registra quanto tempo levou a criação (o
 
 Exemplo: chamado criado às 10:00, com 2 minutos registrados na criação. O cronômetro começa às 10:02, não às 10:00.
 
-Isso só afeta chamados que nasceram na A2B. Para os que vieram de outro grupo, esse tempinho de criação aconteceu antes da A2B pegar o chamado, então não muda nada.
+Isso só afeta chamados que nasceram na Protect4. Para os que vieram de outro grupo, esse tempinho de criação aconteceu antes da Protect4 pegar o chamado, então não muda nada.
 
 No SQL (tabela `#PisoInicial`):
 
@@ -191,9 +191,9 @@ b.open\_date + ISNULL(ig.init\_gasto\_seg, 0) AS piso\_inicial\_epoch
 
 A soma aqui não soma tempo no resultado: ela calcula a **hora de largada**. `open\_date` é a hora da criação e `init\_gasto\_seg` é o tempo gasto nela; somando, chega-se ao ponto "criação + tempo da criação", que é a hora mínima em que o cronômetro pode começar. Como a largada fica mais tarde, o total acaba menor (o pedacinho inicial fica de fora).
 
-É na tabela `#PecasAtivasA2B` que tudo se junta. Ela cruza duas coisas: os trechos em que o chamado estava **ativo** e as janelas em que ele estava **com a A2B**. Só sobra o que aparece nas duas ao mesmo tempo, e esses pedaços ("peças") são o que de fato conta. É aqui também que os dois ajustes acima entram: o piso da criação (a largada empurrada para frente) e o início do trecho herdado.
+É na tabela `#PecasAtivasA2B` que tudo se junta. Ela cruza duas coisas: os trechos em que o chamado estava **ativo** e as janelas em que ele estava **com a Protect4**. Só sobra o que aparece nas duas ao mesmo tempo, e esses pedaços ("peças") são o que de fato conta. É aqui também que os dois ajustes acima entram: o piso da criação (a largada empurrada para frente) e o início do trecho herdado.
 
-Cada peça começa em `ov.ini\_ep`, o maior entre o início do trecho ativo e a entrada na A2B (já com o piso), e termina em `ov.fim\_ep`, o menor entre o fim do trecho e a saída da A2B. Por isso nenhuma peça começa antes da entrada nem passa da saída.
+Cada peça começa em `ov.ini\_ep`, o maior entre o início do trecho ativo e a entrada na Protect4 (já com o piso), e termina em `ov.fim\_ep`, o menor entre o fim do trecho e a saída da Protect4. Por isso nenhuma peça começa antes da entrada nem passa da saída.
 
 A regra do herdado, no código:
 
@@ -317,7 +317,7 @@ O calendário afeta somente a contagem **comercial** de P3, P4 e P5. P1 e P2 con
 Existem dois tipos de chamado, e cada tipo conta de um jeito:
 
 * **Rotinas** (Passagem de turno, Job Summary Report): usam o intervalo da abertura até o fechamento. Para P1/P2, contam o intervalo corrido; para P3/P4/P5, ficam somente as horas comerciais dos dias válidos no calendário.
-* **Todo o resto:** conta o **tempo ativo** — o tempo em que o chamado estava sendo trabalhado — só dentro das janelas em que esteve com a A2B.
+* **Todo o resto:** conta o **tempo ativo** — o tempo em que o chamado estava sendo trabalhado — só dentro das janelas em que esteve com a Protect4.
 
 Isso significa que existe um motor específico de rotina (`#TempoAtendimentoRotina`) e um caminho para os chamados normais. No caminho normal, a consulta compara os dois cálculos ativos descritos abaixo e fica com o maior.
 
@@ -331,17 +331,17 @@ WHEN b.categoria\_sym LIKE N'A2B.Realizar - Passagem de turno%'
 
 Quando a categoria começa com um desses dois nomes, `#MotorBase` escolhe `#TempoAtendimentoRotina`. As demais categorias seguem para o caminho dos chamados normais, calculado pelos períodos de status ativo.
 
-Esse **tempo ativo** (o segundo tipo) é medido por **dois cálculos**, e a consulta fica com o **maior** dos dois. Os dois só contam o tempo dentro das janelas da A2B — **nenhum deles conta tempo de outro grupo**.
+Esse **tempo ativo** (o segundo tipo) é medido por **dois cálculos**, e a consulta fica com o **maior** dos dois. Os dois só contam o tempo dentro das janelas da Protect4 — **nenhum deles conta tempo de outro grupo**.
 
 **Cálculo 1 — períodos ativos** (`#TempoAtivoJanelasA2B`)
 
-Conta o "Em andamento", o "Reaberto" **e a fila de espera** ("Aberto, aguarda atendimento"), cruzando a linha de status inteira com as janelas da A2B. É ele que conta o "Em andamento" herdado a partir da entrada na A2B (seção 7.1).
+Conta o "Em andamento", o "Reaberto" **e a fila de espera** ("Aberto, aguarda atendimento"), cruzando a linha de status inteira com as janelas da Protect4. É ele que conta o "Em andamento" herdado a partir da entrada na Protect4 (seção 7.1).
 
 **Cálculo 2 — histórico de status** (`#TempoAtendimentoStatusLead`)
 
-Conta **só o "Em andamento"** (e o "Reaberto"), sem a fila, a partir das mudanças de status registradas depois da entrada na A2B. Por isso ele não enxerga um "Em andamento" que já vinha ligado de antes: nesse trecho, quem conta é o Cálculo 1.
+Conta **só o "Em andamento"** (e o "Reaberto"), sem a fila, a partir das mudanças de status registradas depois da entrada na Protect4. Por isso ele não enxerga um "Em andamento" que já vinha ligado de antes: nesse trecho, quem conta é o Cálculo 1.
 
-> \*Exemplo:\* chamado em "Em andamento" desde 13:00 com outro grupo, entra na A2B às 14:00 e vai para "Aguarda atendimento" às 16:00. O Cálculo 1 conta \*\*2h\*\* (14:00 → 16:00); o Cálculo 2 conta \*\*0\*\*, porque não houve ida para "Em andamento" depois da entrada. A consulta fica com o maior dos dois, 2h.
+> \*Exemplo:\* chamado em "Em andamento" desde 13:00 com outro grupo, entra na Protect4 às 14:00 e vai para "Aguarda atendimento" às 16:00. O Cálculo 1 conta \*\*2h\*\* (14:00 → 16:00); o Cálculo 2 conta \*\*0\*\*, porque não houve ida para "Em andamento" depois da entrada. A consulta fica com o maior dos dois, 2h.
 
 No SQL, a escolha final (fora rotina) é o maior dos dois:
 
@@ -386,16 +386,16 @@ cheio (`excedente / 3600`).
 
 |Etapa|Tabela no SQL|O que faz|
 |-|-|-|
-|Entra na conta|`#EscopoIds`|fechado, período, A2B, tipo I/R/P, status terminal|
-|Começo|`#InicioContagemA2B`|entrada na A2B; senão a abertura|
+|Entra na conta|`#EscopoIds`|fechado, período, Protect4, tipo I/R/P, status terminal|
+|Começo|`#InicioContagemA2B`|entrada na Protect4; senão a abertura|
 |Captura|`#CapturaStatus`|1ª ida para "Em andamento"|
 |Terminal|`#TerminalFARC`|resolução se consistente; senão fechamento|
 |Ativo|`#StatusEvA2B`|"Em andamento", "Aberto, aguarda atendimento" e "Reaberto"|
-|Janelas|`#JanelasA2B`|todos os períodos sob a A2B (reposse)|
-|Piso/herdado|`#PisoInicial` / `#PecasAtivasA2B`|corta o tempo da criação; o "Em andamento" herdado começa na entrada na A2B|
+|Janelas|`#JanelasA2B`|todos os períodos sob a Protect4 (reposse)|
+|Piso/herdado|`#PisoInicial` / `#PecasAtivasA2B`|corta o tempo da criação; o "Em andamento" herdado começa na entrada na Protect4|
 |Feriados|`#FeriadosFixos` / `#FeriadosPorData`, montadas de `@Feriados` (arquivo de feriados)|exclui feriados e facultativos dos cálculos comerciais P3/P4/P5|
-|Soma (interseção)|`#TempoAtivoJanelasA2B`|tempo ativo nas janelas A2B; corrida (P1/P2) ou comercial 08h-20h com calendário (P3/P4/P5)|
-|Soma (por status)|`#StatusEventosLead`→`#IntervalosLead`→`#TempoAtendimentoStatusLead`|"Em andamento" e "Reaberto" por mudança de status, recortados nas janelas A2B e no calendário comercial|
+|Soma (interseção)|`#TempoAtivoJanelasA2B`|tempo ativo nas janelas Protect4; corrida (P1/P2) ou comercial 08h-20h com calendário (P3/P4/P5)|
+|Soma (por status)|`#StatusEventosLead`→`#IntervalosLead`→`#TempoAtendimentoStatusLead`|"Em andamento" e "Reaberto" por mudança de status, recortados nas janelas Protect4 e no calendário comercial|
 |Resultado|`tempo\_atendimento\_seg`|rotina de Passagem de turno/Job Summary (abertura→fechamento) ou o maior entre os dois caminhos normais|
 
 \---

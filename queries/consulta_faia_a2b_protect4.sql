@@ -6,13 +6,13 @@ IF OBJECT_ID('tempdb..#InicioContagem') IS NOT NULL DROP TABLE #InicioContagem;
 
 
 --------------------------------------------------------------------------------
--- Consulta FAIA - A2B/Protect4
--- Contagem a partir da entrada no grupo A2B e captura por log de status 'Em andamento'.
--- A captura depende do GRUPO (chamado na posse do A2B), não de membros do grupo (grpmem).
+-- Consulta FAIA - Protect4
+-- Contagem a partir da entrada no grupo Protect4 e captura por log de status 'Em andamento'.
+-- A captura depende do GRUPO (chamado na posse do Protect4), não de membros do grupo (grpmem).
 --
 -- Critério de escopo do fornecedor (a CATEGORIA NÃO é usada em nenhuma etapa):
---   1) Grupo atual do chamado = A2B/Protect4 (group_id = @FornecedorGrupo); E
---   2) O chamado deve ENCERRAR no grupo A2B/Protect4, ou seja:
+--   1) Grupo atual do chamado = Protect4 (group_id = @FornecedorGrupo); E
+--   2) O chamado deve ENCERRAR no grupo Protect4, ou seja:
 --        - nasceu no grupo e nunca sofreu transferência de grupo; ou
 --        - a ÚLTIMA transferência de grupo, até o fechamento, foi uma entrada
 --          em 'Fornecedores - A2B' (não houve saída do grupo depois).
@@ -55,7 +55,7 @@ IF OBJECT_ID('tempdb..#InicioContagem') IS NOT NULL DROP TABLE #InicioContagem;
 --------------------------------------------------------------------------------
 -- [PARAMETROS FACILMENTE ALTERAVEIS]
 --------------------------------------------------------------------------------
-DECLARE @FornecedorNome  nvarchar(100) = N'A2B/Protect4';
+DECLARE @FornecedorNome  nvarchar(100) = N'Protect4';
 DECLARE @FornecedorGrupo varbinary(16) = 0xCE4FDD26D5053545BF4A11332BB07485;
 
 -- Período informado em horário do Brasil, GMT-3.
@@ -107,7 +107,7 @@ VALUES
 --
 -- A lista de feriados NAO fica mais neste arquivo. Ela vem do arquivo de
 -- feriados (docs/feriados.txt; no Power BI, a copia no SharePoint), o mesmo
--- calendario do TCU para Virtual TI, Decision e A2B, pelo parametro @Feriados
+-- calendario do TCU para Virtual TI, Decision e Protect4, pelo parametro @Feriados
 -- (JSON):
 --   [{"data":"12-25","descricao":"Natal"},{"data":"2026-04-03","descricao":"..."}]
 --   MM-DD      = feriado fixo, vale todo ano;
@@ -174,7 +174,7 @@ GROUP BY CONVERT(date, f.data, 23);
 -- antigos e exigiria um histórico/snapshot de grpmem que o SDM não mantém.
 --
 -- A captura passa a depender do GRUPO, não do membro: vale o que ocorreu
--- enquanto o chamado estava na posse do grupo A2B/Protect4, ou seja, a partir
+-- enquanto o chamado estava na posse do grupo Protect4, ou seja, a partir
 -- da entrada no grupo (etapa [6]) e dentro do escopo que encerra no grupo
 -- (etapas [4] e [5]).
 --------------------------------------------------------------------------------
@@ -283,7 +283,7 @@ CREATE INDEX IX_Base_group ON #Base(group_id);
 --------------------------------------------------------------------------------
 -- [3] Candidatos do fornecedor pelo GRUPO atual
 --
--- Critério único de fornecedor: grupo atual do chamado = A2B/Protect4.
+-- Critério único de fornecedor: grupo atual do chamado = Protect4.
 -- A categoria NÃO é mais usada como filtro em nenhuma etapa.
 -- A confirmação de que o chamado ENCERROU no grupo é feita na etapa [5].
 --------------------------------------------------------------------------------
@@ -317,14 +317,14 @@ CREATE INDEX IX_Candidatos_persid ON #Candidatos(persid);
 --------------------------------------------------------------------------------
 -- [4] Histórico de transferência de GRUPO dos candidatos
 --
--- Para cada chamado candidato (já no grupo A2B/Protect4, tipo I/R/P e em status
+-- Para cada chamado candidato (já no grupo Protect4, tipo I/R/P e em status
 -- final), levantamos as transferências de GRUPO ocorridas ATÉ o fechamento:
 --   - qtd_transf_grupo          : quantas transferências de grupo houve
 --   - ultima_transf_grupo_epoch : data/hora da ÚLTIMA transferência de grupo
 --   - primeira_entrada_a2b_epoch: PRIMEIRA vez que entrou em 'Fornecedores - A2B'
 --   - ultima_entrada_a2b_epoch  : ÚLTIMA vez que entrou em 'Fornecedores - A2B'
 --
--- Com isso decidimos, sem usar categoria, se o chamado ENCERROU no grupo A2B:
+-- Com isso decidimos, sem usar categoria, se o chamado ENCERROU no grupo Protect4:
 -- basta a ÚLTIMA transferência de grupo de todas ter sido justamente uma entrada
 -- em 'Fornecedores - A2B' (etapa [5]). A 'primeira_entrada_a2b_epoch' continua
 -- servindo de marco para o início da contagem (etapa [6]).
@@ -372,10 +372,10 @@ GROUP BY b.id;
 CREATE UNIQUE CLUSTERED INDEX IX_TransfGrupo_id ON #TransfGrupo_FAIA_P4(id);
 
 --------------------------------------------------------------------------------
--- [5] Escopo final: chamados que ENCERRARAM no grupo A2B/Protect4
+-- [5] Escopo final: chamados que ENCERRARAM no grupo Protect4
 --
--- Além de estar no grupo A2B/Protect4 (já garantido em #Candidatos), o chamado
--- precisa TERMINAR no grupo A2B. Isso vale quando:
+-- Além de estar no grupo Protect4 (já garantido em #Candidatos), o chamado
+-- precisa TERMINAR no grupo Protect4. Isso vale quando:
 --   (a) o chamado nasceu no grupo e nunca sofreu transferência de grupo; ou
 --   (b) a ÚLTIMA transferência de grupo de todas, até o fechamento, foi uma
 --       entrada em 'Fornecedores - A2B' (não houve saída do grupo depois).
@@ -391,14 +391,14 @@ SELECT
     c.id,
     CASE
         WHEN tg.id IS NULL
-            THEN N'Nasceu e permaneceu no grupo A2B/Protect4 (sem transferência de grupo)'
-        ELSE N'Encerrou no grupo A2B/Protect4 (última transferência de grupo foi para Fornecedores - A2B)'
+            THEN N'Nasceu e permaneceu no grupo Protect4 (sem transferência de grupo)'
+        ELSE N'Encerrou no grupo Protect4 (última transferência de grupo foi para Fornecedores - A2B)'
     END AS FonteFornecedor
 FROM #Candidatos AS c
 LEFT JOIN #TransfGrupo_FAIA_P4 AS tg
     ON tg.id = c.id
 WHERE
-    -- (a) nasceu no grupo e nunca foi transferido; group_id = A2B já garantido em #Candidatos
+    -- (a) nasceu no grupo e nunca foi transferido; group_id = Protect4 já garantido em #Candidatos
     tg.id IS NULL
     -- (b) a última transferência de grupo de todas foi uma entrada em Fornecedores - A2B
     OR (
@@ -408,7 +408,7 @@ WHERE
 
 IF @MostrarDiagnostico = 1
 BEGIN
-    -- Total no escopo e como cada chamado terminou no grupo A2B/Protect4
+    -- Total no escopo e como cada chamado terminou no grupo Protect4
     SELECT
         COUNT(*)                                                              AS TotalNoEscopoFornecedor,
         SUM(CASE WHEN e.FonteFornecedor LIKE N'Nasceu%'   THEN 1 ELSE 0 END)  AS QtdNasceuNoGrupo,
@@ -425,7 +425,7 @@ BEGIN
     GROUP BY ISNULL(b.status_sym, N'N/A')
     ORDER BY Qtd DESC, Status;
 
-    -- Candidatos que estão no grupo A2B mas NÃO encerraram no grupo (excluídos do escopo)
+    -- Candidatos que estão no grupo Protect4 mas NÃO encerraram no grupo (excluídos do escopo)
     SELECT
         COUNT(*) AS QtdCandidatosForaDoEscopo
     FROM #Candidatos AS c
@@ -445,13 +445,13 @@ END;
 --   Fornecedores - A2B. Exemplo de log usado como marco:
 --     Transferir Grupo de 'COI' para 'Fornecedores - A2B'
 --
---   Se o chamado já nasceu no grupo A2B/Protect4 e não houver log de transferência
+--   Se o chamado já nasceu no grupo Protect4 e não houver log de transferência
 --   para o grupo, o fallback é a abertura original do chamado.
 --
 --   Para FAIA, a captura é a primeira alteração de status para 'Em andamento'
---   registrada DEPOIS da entrada do chamado no grupo A2B/Protect4. Não importa
+--   registrada DEPOIS da entrada do chamado no grupo Protect4. Não importa
 --   quem é o analista nem se ele pertence hoje ao grupo: o que vale é o chamado
---   já estar na posse do grupo A2B no momento do evento.
+--   já estar na posse do grupo Protect4 no momento do evento.
 --------------------------------------------------------------------------------
 IF OBJECT_ID('tempdb..#InicioContagemA2B') IS NOT NULL DROP TABLE #InicioContagemA2B;
 
@@ -467,7 +467,7 @@ SELECT
     COALESCE(tg.primeira_entrada_a2b_epoch, b.open_date) AS inicio_contagem_epoch,
     CASE
         WHEN tg.primeira_entrada_a2b_epoch IS NOT NULL THEN N'Transferência para Fornecedores - A2B'
-        WHEN b.open_date IS NOT NULL THEN N'Fallback: chamado nasceu no grupo A2B/Protect4'
+        WHEN b.open_date IS NOT NULL THEN N'Fallback: chamado nasceu no grupo Protect4'
         ELSE N'Sem início de contagem identificado'
     END AS fonte_inicio_contagem
 FROM #EscopoIds AS e
@@ -494,7 +494,7 @@ WHERE al.system_time IS NOT NULL
   AND al.system_time >= ic.inicio_contagem_epoch
   AND al.type = 'ST'
   -- Sem filtro por membro do grupo: a captura depende do chamado já estar
-  -- na posse do grupo A2B (system_time >= entrada no grupo), não de quem atua.
+  -- na posse do grupo Protect4 (system_time >= entrada no grupo), não de quem atua.
   AND (
         CONVERT(nvarchar(max), ISNULL(al.description, N'')) COLLATE Latin1_General_CI_AI LIKE N'%para ''Em andamento''%'
      OR CONVERT(nvarchar(max), ISNULL(al.action_desc,  N'')) COLLATE Latin1_General_CI_AI LIKE N'%para ''Em andamento''%'
@@ -508,7 +508,7 @@ GROUP BY b.id;
 CREATE UNIQUE CLUSTERED INDEX IX_CapturaStatus_id ON #CapturaStatus(id);
 
 -- Fallback de captura, também por GRUPO (sem depender de membro):
--- primeira atividade registrada após a entrada no grupo A2B/Protect4, exceto as
+-- primeira atividade registrada após a entrada no grupo Protect4, exceto as
 -- próprias transferências de grupo (type 'TR'), que não representam atendimento.
 IF OBJECT_ID('tempdb..#CapturaAtividade') IS NOT NULL DROP TABLE #CapturaAtividade;
 
@@ -537,8 +537,8 @@ SELECT
     e.id,
     COALESCE(cs.captura_status_epoch, caf.primeira_atividade_epoch) AS captura_epoch,
     CASE
-        WHEN cs.captura_status_epoch IS NOT NULL THEN N'ST para Em andamento após entrada no grupo A2B/Protect4'
-        WHEN caf.primeira_atividade_epoch IS NOT NULL THEN N'Fallback: primeira atividade após entrada no grupo A2B/Protect4'
+        WHEN cs.captura_status_epoch IS NOT NULL THEN N'ST para Em andamento após entrada no grupo Protect4'
+        WHEN caf.primeira_atividade_epoch IS NOT NULL THEN N'Fallback: primeira atividade após entrada no grupo Protect4'
         ELSE N'Sem captura identificada'
     END AS fonte_captura
 INTO #Captura
@@ -660,6 +660,175 @@ GROUP BY b.id;
 CREATE UNIQUE CLUSTERED INDEX IX_QtdLogs_id ON #QtdLogs(id);
 
 --------------------------------------------------------------------------------
+-- [8.2] Agendado antes da captura (2026-12-08)
+--
+-- O tempo em 'Agendado' entre a Data Abertura (entrada na Protect4) e a Data
+-- Captura nao conta no Tempo Primeiro Atendimento. A captura nao muda: continua
+-- o 1o 'Em andamento' depois da entrada (com o fallback de atividade); o
+-- agendamento nunca vira captura, so tem a duracao descontada.
+--
+-- Linha de status do chamado (mesmo conjunto e mesma ordem do motor de status
+-- do FARC: registros ST, RE, RO, CL e CLREQ com "alterado de"/"changed from",
+-- em ordem de system_time e act_log.id): na abertura vale a ORIGEM do primeiro
+-- evento (chamado que ja chega agendado, pelo COI ou por outro grupo); cada
+-- evento passa a valer o DESTINO. SOLN seguido de evento que sai de 'Agendado'
+-- abre o trecho no proprio SOLN (o SDM nao grava ST quando o status muda no
+-- SOLN; mesma evidencia da regra do FARC, commit f400bdd). Os trechos saem de
+-- uma so linha do tempo, logo nao se sobrepoem, e sao recortados em
+-- [Data Abertura, Data Captura]; a duracao e medida com o mesmo corte por dia e
+-- o mesmo calendario do bloco [9] (corrido 24x7 ou comercial seg-sex 08-20 fora
+-- de feriados e pontos facultativos). Nunca desconta mais que o tempo apurado.
+--------------------------------------------------------------------------------
+IF OBJECT_ID('tempdb..#FAIA_StatusAgendado') IS NOT NULL DROP TABLE #FAIA_StatusAgendado;
+
+SELECT
+    b.id,
+    al.system_time AS ev_epoch,
+    al.id AS log_id,
+    CONVERT(int, CASE WHEN al.[type] = 'SOLN' THEN 1 ELSE 0 END) AS eh_soln,
+    CONVERT(int, CASE
+        WHEN t.txt COLLATE Latin1_General_CI_AI LIKE N'%alterado de ''Agendado''%'
+          OR t.txt COLLATE Latin1_General_CI_AI LIKE N'%changed from ''Scheduled''%'
+            THEN 1 ELSE 0 END) AS origem_agendado,
+    CONVERT(int, CASE
+        WHEN t.txt COLLATE Latin1_General_CI_AI LIKE N'%para ''Agendado''%'
+          OR t.txt COLLATE Latin1_General_CI_AI LIKE N'%to ''Scheduled''%'
+            THEN 1 ELSE 0 END) AS destino_agendado
+INTO #FAIA_StatusAgendado
+FROM #BaseEscopo AS b
+JOIN dbo.act_log AS al
+    ON al.call_req_id = b.persid
+CROSS APPLY (
+    SELECT txt = CONVERT(nvarchar(max), ISNULL(al.description, N'')) + N' '
+              + CONVERT(nvarchar(max), ISNULL(al.action_desc, N''))
+) AS t
+WHERE al.system_time IS NOT NULL
+  AND (b.close_date IS NULL OR al.system_time <= b.close_date)
+  AND (   al.[type] = 'SOLN'
+       OR (al.[type] IN ('ST', 'RE', 'RO', 'CL', 'CLREQ')
+           AND (   t.txt COLLATE Latin1_General_CI_AI LIKE N'%alterado de%'
+                OR t.txt COLLATE Latin1_General_CI_AI LIKE N'%changed from%')));
+
+CREATE CLUSTERED INDEX IX_FAIA_StatusAgendado ON #FAIA_StatusAgendado(id, ev_epoch, log_id);
+
+IF OBJECT_ID('tempdb..#FAIA_AgendadoTrecho') IS NOT NULL DROP TABLE #FAIA_AgendadoTrecho;
+
+;WITH Linha AS (
+    SELECT
+        b.id,
+        b.open_date AS ev_epoch,
+        CONVERT(int, -1) AS log_id,
+        ISNULL(pe.origem_agendado, 0) AS agendado
+    FROM #BaseEscopo AS b
+    OUTER APPLY (
+        SELECT TOP (1) s.origem_agendado
+        FROM #FAIA_StatusAgendado AS s
+        WHERE s.id = b.id
+          AND s.eh_soln = 0
+        ORDER BY s.ev_epoch, s.log_id
+    ) AS pe
+    UNION ALL
+    SELECT s.id, s.ev_epoch, s.log_id, s.destino_agendado
+    FROM #FAIA_StatusAgendado AS s
+    WHERE s.eh_soln = 0
+    UNION ALL
+    -- SOLN cujo proximo evento de status sai de 'Agendado'.
+    SELECT s.id, s.ev_epoch, s.log_id, 1
+    FROM #FAIA_StatusAgendado AS s
+    CROSS APPLY (
+        SELECT TOP (1) p.origem_agendado
+        FROM #FAIA_StatusAgendado AS p
+        WHERE p.id = s.id
+          AND p.eh_soln = 0
+          AND (p.ev_epoch > s.ev_epoch
+               OR (p.ev_epoch = s.ev_epoch AND p.log_id > s.log_id))
+        ORDER BY p.ev_epoch, p.log_id
+    ) AS pr
+    WHERE s.eh_soln = 1
+      AND pr.origem_agendado = 1
+),
+Trecho AS (
+    SELECT
+        l.id,
+        l.ev_epoch AS ini_epoch,
+        LEAD(l.ev_epoch) OVER (PARTITION BY l.id ORDER BY l.ev_epoch, l.log_id) AS fim_epoch,
+        l.agendado
+    FROM Linha AS l
+)
+SELECT
+    t.id,
+    lim.ini_br,
+    lim.fim_br
+INTO #FAIA_AgendadoTrecho
+FROM Trecho AS t
+JOIN #BaseEscopo AS b
+    ON b.id = t.id
+CROSS APPLY (
+    SELECT
+        ini_t = DATEADD(HOUR, -@HorasBrasilParaUTC, DATEADD(SECOND, t.ini_epoch, @Epoch)),
+        fim_t = DATEADD(HOUR, -@HorasBrasilParaUTC, DATEADD(SECOND, t.fim_epoch, @Epoch))
+) AS br
+CROSS APPLY (
+    SELECT
+        ini_br = CASE WHEN br.ini_t > b.data_abertura_br THEN br.ini_t ELSE b.data_abertura_br END,
+        fim_br = CASE WHEN br.fim_t IS NOT NULL AND br.fim_t < b.data_captura_br THEN br.fim_t ELSE b.data_captura_br END
+) AS lim
+WHERE t.agendado = 1
+  AND b.data_abertura_br IS NOT NULL
+  AND b.data_captura_br IS NOT NULL
+  AND lim.fim_br > lim.ini_br;
+
+IF OBJECT_ID('tempdb..#FAIA_AgendadoSeg') IS NOT NULL DROP TABLE #FAIA_AgendadoSeg;
+
+SELECT
+    ag.id,
+    SUM(CASE WHEN jc.fim_calc > jc.ini_calc THEN DATEDIFF(SECOND, jc.ini_calc, jc.fim_calc) ELSE 0 END) AS seg_corrido,
+    SUM(CASE
+        WHEN cal.eh_feriado_ou_facultativo = 1 THEN 0
+        WHEN cal.eh_dia_util = 0              THEN 0
+        WHEN jh.fim_calc > jh.ini_calc THEN DATEDIFF(SECOND, jh.ini_calc, jh.fim_calc)
+        ELSE 0
+    END) AS seg_comercial
+INTO #FAIA_AgendadoSeg
+FROM #FAIA_AgendadoTrecho AS ag
+JOIN #Nums AS n
+    ON n.n <= DATEDIFF(DAY, CAST(ag.ini_br AS date), CAST(ag.fim_br AS date))
+CROSS APPLY (
+    SELECT
+        dt_date = DATEADD(DAY, n.n, CAST(ag.ini_br AS date)),
+        mes_dia = RIGHT(CONVERT(char(10), DATEADD(DAY, n.n, CAST(ag.ini_br AS date)), 120), 5)
+) AS d
+CROSS APPLY (
+    SELECT
+        eh_feriado_ou_facultativo = CASE
+            WHEN EXISTS (SELECT 1 FROM #FeriadosFixos fx WHERE fx.mes_dia = d.mes_dia)
+              OR EXISTS (SELECT 1 FROM #FeriadosPorData fd WHERE fd.data = d.dt_date)
+            THEN 1 ELSE 0
+        END,
+        eh_dia_util = CASE
+            WHEN DATEDIFF(DAY, '19000101', d.dt_date) % 7 BETWEEN 0 AND 4
+            THEN 1 ELSE 0
+        END
+) AS cal
+CROSS APPLY (
+    SELECT
+        ini_calc = CASE WHEN ag.ini_br > CAST(d.dt_date AS datetime2(0))
+                        THEN ag.ini_br ELSE CAST(d.dt_date AS datetime2(0)) END,
+        fim_calc = CASE WHEN ag.fim_br < DATEADD(DAY, 1, CAST(d.dt_date AS datetime2(0)))
+                        THEN ag.fim_br ELSE DATEADD(DAY, 1, CAST(d.dt_date AS datetime2(0))) END
+) AS jc
+CROSS APPLY (
+    SELECT
+        ini_calc = CASE WHEN ag.ini_br > DATEADD(HOUR, @HoraInicioComercial, CAST(d.dt_date AS datetime2(0)))
+                        THEN ag.ini_br ELSE DATEADD(HOUR, @HoraInicioComercial, CAST(d.dt_date AS datetime2(0))) END,
+        fim_calc = CASE WHEN ag.fim_br < DATEADD(HOUR, @HoraFimComercial, CAST(d.dt_date AS datetime2(0)))
+                        THEN ag.fim_br ELSE DATEADD(HOUR, @HoraFimComercial, CAST(d.dt_date AS datetime2(0))) END
+) AS jh
+GROUP BY ag.id;
+
+CREATE UNIQUE CLUSTERED INDEX IX_FAIA_AgendadoSeg ON #FAIA_AgendadoSeg(id);
+
+--------------------------------------------------------------------------------
 -- [9] Cálculo FAIA
 --------------------------------------------------------------------------------
 ;WITH Calc AS (
@@ -671,14 +840,18 @@ CREATE UNIQUE CLUSTERED INDEX IX_QtdLogs_id ON #QtdLogs(id);
             WHEN b.data_abertura_br IS NULL OR b.data_captura_br IS NULL THEN NULL
             WHEN b.data_captura_br < b.data_abertura_br THEN 0
             WHEN sl.tipo_inicio = 'CORRIDA'
-                -- Corrida: conta o intervalo bruto 24x7, sem desconto de feriado/facultativo
-                THEN COALESCE(bh.segundos_corridos, 0)
+                -- Corrida: conta o intervalo bruto 24x7, sem desconto de feriado/facultativo.
+                -- Menos o Agendado antes da captura ([8.2]), no mesmo calendario.
+                THEN COALESCE(bh.segundos_corridos, 0) - COALESCE(agd.seg_corrido, 0)
             WHEN sl.tipo_inicio = 'COMERCIAL'
-                -- Comercial: só conta seg-sex 08:00-20:00, excluindo feriados/facultativos
-                THEN COALESCE(bh.segundos_comerciais, 0)
+                -- Comercial: só conta seg-sex 08:00-20:00, excluindo feriados/facultativos.
+                -- Menos o Agendado antes da captura ([8.2]), no mesmo calendario.
+                THEN COALESCE(bh.segundos_comerciais, 0) - COALESCE(agd.seg_comercial, 0)
             ELSE NULL
         END AS tempo_primeiro_seg
     FROM #BaseEscopo AS b
+    LEFT JOIN #FAIA_AgendadoSeg AS agd
+        ON agd.id = b.id
     LEFT JOIN #SLA_FAIA_P4 AS sl
         ON sl.prioridade = b.prioridade_nivel
     OUTER APPLY (
@@ -811,7 +984,7 @@ SELECT
         CONVERT(decimal(18, 2), f.primeiro_excedido_seg / 3600.0)
     END AS [nHR_FAIA],
 
-    -- [FAIA] = nHR proporcional x fator 0,1 (fator contratual do A2B/Protect4).
+    -- [FAIA] = nHR proporcional x fator 0,1 (fator contratual do Protect4).
     -- Calculado a partir do quociente cheio, e não do nHR já arredondado para 2
     -- casas, exatamente como o FAIA Decision faz com o fator_inicio.
     CASE WHEN f.primeiro_excedido_seg IS NULL THEN NULL ELSE

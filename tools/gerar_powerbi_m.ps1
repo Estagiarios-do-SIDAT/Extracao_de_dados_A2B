@@ -104,7 +104,7 @@ $m = @"
 // Feriados: a cada atualizacao o arquivo feriados.txt e lido de novo no
 // SharePoint (SharePoint.Files, site fixo), localizado pela pasta e pelo nome
 // tirados de SharePointFeriadosLink, logo abaixo de "let". Ele e o mesmo para
-// Virtual TI, Decision e A2B
+// Virtual TI, Decision e Protect4
 // (calendario do TCU). Qualquer problema (arquivo nao encontrado na pasta, mais
 // de um arquivo, codificacao invalida, data invalida ou repetida, secao
 // desconhecida, arquivo sem datas) FALHA a atualizacao com mensagem; o

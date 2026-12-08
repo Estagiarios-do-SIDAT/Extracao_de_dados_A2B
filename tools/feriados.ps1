@@ -1,7 +1,7 @@
 # Leitura e validacao do arquivo de feriados (docs/feriados.txt).
 #
 # Usado por executar_consulta.ps1, gerar_powerbi_m.ps1 e verificar_feriados.ps1.
-# Um unico calendario (o do TCU) para Virtual TI, Decision e A2B. As regras sao as
+# Um unico calendario (o do TCU) para Virtual TI, Decision e Protect4. As regras sao as
 # mesmas do codigo M do Power BI (powerbi/*.m):
 #   - texto UTF-8 com DUAS secoes: "## Feriados Fixos" e
 #     "## Feriados moveis/diferenciados e pontos facultativos"; o texto antes

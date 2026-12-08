@@ -7,20 +7,20 @@ IF OBJECT_ID('tempdb..#InicioContagem') IS NOT NULL DROP TABLE #InicioContagem;
 --------------------------------------------------------------------------------
 -- MAPA DOS BLOCOS (índice)
 --   [SLA]          #SLA_FARC_P4                       metas por severidade
---   [0]            #FornecedorMembros         membros do grupo A2B
+--   [0]            #FornecedorMembros         membros do grupo Protect4
 --   [1]            #CRPeriodo                 pré-filtro por período de fechamento
 --   [2]            #Base                      base enriquecida (status, categoria, sev)
---   [3]            #EscopoIds                 quais chamados entram (A2B, I/R/P, terminal)
+--   [3]            #EscopoIds                 quais chamados entram (Protect4, I/R/P, terminal)
 --   [3.1]          #LogEscopo                 copia do act_log lida uma vez (perf)
---   [4]            #EntradaGrupo/#InicioContagemA2B_FARC_P4  início da contagem (entrada na A2B)
+--   [4]            #EntradaGrupo/#InicioContagemA2B_FARC_P4  início da contagem (entrada na Protect4)
 --   [4]            #CapturaStatus/#Captura    1ª ida para 'Em andamento'
 --   [4]            #Reabertura                marca reabertura
 --   [5]            #BaseEscopo_FARC_P4                base final com datas em horário do Brasil
 --   [6]            #TerminalFARC              limite máximo da contagem
 --   [6.1]          #TempoAtendimentoLog       auditoria de time_spent (não entra no FARC)
---   [6.3.1-3]      #GrupoEventos/#GrupoInicial/#JanelasA2B  janelas de posse A2B (reposse)
+--   [6.3.1-3]      #GrupoEventos/#GrupoInicial/#JanelasA2B  janelas de posse Protect4 (reposse)
 --   [6.3.4-6]      #StatusEvA2B/#SegAtivoA2B/#PisoInicial/#PecasAtivasA2B  tempo ativo
---   [7/7.1]        #Nums/#TempoAtivoJanelasA2B  soma corrida/comercial das peças A2B
+--   [7/7.1]        #Nums/#TempoAtivoJanelasA2B  soma corrida/comercial das peças Protect4
 --   [8A]           #TempoAtendimentoRotina    motor de rotina (intervalo)
 --   [8B]           #TempoAtendimentoStatusLead  motor unico (tempo em 'Em andamento')
 --   [8C]           #MotorBase_FARC_P4                 motor base por chamado (rotina ou contido)
@@ -35,25 +35,25 @@ IF OBJECT_ID('tempdb..#InicioContagem') IS NOT NULL DROP TABLE #InicioContagem;
 --------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------
--- Consulta FARC - A2B/Protect4
--- Versão BO - tempo ATIVO somado por janelas de posse A2B (corrige reposse).
+-- Consulta FARC - Protect4
+-- Versão BO - tempo ATIVO somado por janelas de posse Protect4 (corrige reposse).
 --
 -- Regra do Tempo de Atendimento:
 --   1) Rotinas operacionais parametrizadas (A2B.Realizar - Passagem de turno e
 --      A2B.Job Summary Report) usam o intervalo Data Abertura FARC -> Fechamento,
 --      com recorte comercial quando a severidade é P3/P4/P5.
 --   2) Demais chamados usam a SOMA do tempo ATIVO em TODAS as janelas em que o
---      grupo A2B teve a posse do chamado (entra, sai e volta = reposse; conta-se
+--      grupo Protect4 teve a posse do chamado (entra, sai e volta = reposse; conta-se
 --      cada janela, não só a última).
 --        - Status que CONTAM como ativo: 'Em andamento' e 'Aberto, aguarda
---          atendimento' (espera inicial na fila do A2B, antes do 1o atendimento).
+--          atendimento' (espera inicial na fila do Protect4, antes do 1o atendimento).
 --        - Status que NÃO contam: Agendado, Aguarda atendimento, Em homologação,
 --          Em teste na TI e quaisquer outros.
 --        - A soma é cortada no terminal (resolução -> 1a ida 'Em homologação';
 --          senão 'Resolvido') e respeita a severidade: P1/P2 corrida; P3/P4/P5
 --          comercial seg-sex 08:00-20:00.
 --
--- Posse A2B (janelas): reconstruída a partir de TODAS as mudanças de grupo no
+-- Posse Protect4 (janelas): reconstruída a partir de TODAS as mudanças de grupo no
 --   act_log (entradas e saídas), começando no estado de grupo da criação
 --   (open_date). O motor antigo pegava só a última entrada e por isso perdia o
 --   tempo das janelas anteriores nos casos de reposse.
@@ -84,7 +84,7 @@ IF OBJECT_ID('tempdb..#InicioContagem') IS NOT NULL DROP TABLE #InicioContagem;
 --------------------------------------------------------------------------------
 -- [PARAMETROS FACILMENTE ALTERAVEIS]
 --------------------------------------------------------------------------------
-DECLARE @FornecedorNome  nvarchar(100) = N'A2B/Protect4';
+DECLARE @FornecedorNome  nvarchar(100) = N'Protect4';
 DECLARE @FornecedorGrupo varbinary(16) = 0xCE4FDD26D5053545BF4A11332BB07485;
 
 -- Período informado em horário do Brasil, GMT-3.
@@ -132,7 +132,7 @@ VALUES
 --
 -- A lista de feriados NAO fica mais neste arquivo. Ela vem do arquivo de
 -- feriados (docs/feriados.txt; no Power BI, a copia no SharePoint), o mesmo
--- calendario do TCU para Virtual TI, Decision e A2B, pelo parametro @Feriados
+-- calendario do TCU para Virtual TI, Decision e Protect4, pelo parametro @Feriados
 -- (JSON):
 --   [{"data":"12-25","descricao":"Natal"},{"data":"2026-04-03","descricao":"..."}]
 --   MM-DD      = feriado fixo, vale todo ano;
@@ -311,7 +311,7 @@ CREATE INDEX IX_Base_group ON #Base(group_id);
 -- [3] Escopo do fornecedor
 --
 -- Regra oficial: chamado pertence ao fornecedor quando o grupo atual do chamado
--- é o grupo A2B/Protect4. Não use categoria como filtro principal.
+-- é o grupo Protect4. Não use categoria como filtro principal.
 --------------------------------------------------------------------------------
 IF OBJECT_ID('tempdb..#EscopoIds') IS NOT NULL DROP TABLE #EscopoIds;
 CREATE TABLE #EscopoIds (
@@ -320,7 +320,7 @@ CREATE TABLE #EscopoIds (
 );
 
 INSERT INTO #EscopoIds(id, FonteFornecedor)
-SELECT b.id, N'Grupo atual A2B/Protect4'
+SELECT b.id, N'Grupo atual Protect4'
 FROM #Base AS b
 WHERE b.group_id = @FornecedorGrupo
   AND b.[type] IN ('I', 'R', 'P')
@@ -409,7 +409,7 @@ END;
 --   Exemplo de log usado como marco:
 --     Transferir Grupo de 'COI' para 'Fornecedores - A2B'
 --
---   Se o chamado já nasceu no grupo A2B/Protect4 e não houver log de transferência
+--   Se o chamado já nasceu no grupo Protect4 e não houver log de transferência
 --   para o grupo, o fallback é a abertura original do chamado.
 --
 --   Para FAIA, a captura continua sendo a primeira alteração de status para
@@ -420,7 +420,7 @@ IF OBJECT_ID('tempdb..#EntradaGrupo') IS NOT NULL DROP TABLE #EntradaGrupo;
 IF OBJECT_ID('tempdb..#EntradaGrupoCandidato') IS NOT NULL DROP TABLE #EntradaGrupoCandidato;
 
 --------------------------------------------------------------------------------
--- [4.1] Entrada efetiva no grupo A2B/Protect4
+-- [4.1] Entrada efetiva no grupo Protect4
 --
 -- Correção real aplicada após reanálise dos chamados 1693946, 1693751,
 -- 1694180, 1692381 e 1691161.
@@ -437,7 +437,7 @@ IF OBJECT_ID('tempdb..#EntradaGrupoCandidato') IS NOT NULL DROP TABLE #EntradaGr
 --   2) audit_log direto, quando existir: attr_name de grupo e attr_after_val do
 --      grupo do fornecedor.
 --   3) act_log textual: apenas fallback, com filtro estrito de transferência de
---      GRUPO, sem aceitar qualquer "A2B" genérico.
+--      GRUPO, sem aceitar qualquer "Protect4" genérico.
 --
 -- Seleção final: usa primeiro o act_log.TR textual exato quando ele traz:
 --   Transferir Grupo de '...' para 'Fornecedores - A2B'
@@ -694,7 +694,7 @@ WHERE al.system_time IS NOT NULL
   AND ic.inicio_contagem_epoch IS NOT NULL
   AND al.system_time >= ic.inicio_contagem_epoch
   AND al.type = 'ST'
-  -- Captura = primeira ida PARA "Em andamento" depois da entrada na A2B.
+  -- Captura = primeira ida PARA "Em andamento" depois da entrada na Protect4.
   -- Não filtra por membro atual do grupo, porque o histórico precisa refletir
   -- o evento do chamado, não a composição atual do grupo.
   -- Importante: não basta o texto conter "Em andamento", pois linhas como
@@ -793,7 +793,7 @@ CREATE UNIQUE CLUSTERED INDEX IX_BaseEscopo_id ON #BaseEscopo_FARC_P4(id);
 -- Regra ajustada para bater com o BO observado no chamado 1693751:
 --
 --   1) Data Abertura FARC continua sendo a entrada no grupo Fornecedores - A2B.
---   2) Data Captura é a primeira ida PARA "Em andamento" depois da entrada na A2B.
+--   2) Data Captura é a primeira ida PARA "Em andamento" depois da entrada na Protect4.
 --   3) Tempo de Atendimento FARC é tempo decorrido ATIVO, não time_spent.
 --   4) O relógio ativo começa em "Em andamento" e pausa/termina quando o chamado
 --      entra em Agendado, Aguarda atendimento, Em homologação, resolução ou fechamento.
@@ -871,14 +871,14 @@ GROUP BY b.id;
 CREATE UNIQUE CLUSTERED INDEX IX_TempoAtendimentoLog_id ON #TempoAtendimentoLog(id);
 
 --------------------------------------------------------------------------------
--- [6.3] MOTOR PRINCIPAL: tempo ATIVO somado em TODAS as janelas de posse A2B
+-- [6.3] MOTOR PRINCIPAL: tempo ATIVO somado em TODAS as janelas de posse Protect4
 --------------------------------------------------------------------------------
 -- Regra do BO validada contra os logs detalhados:
---   1) O chamado pode ENTRAR, SAIR e VOLTAR para a posse do grupo A2B várias
+--   1) O chamado pode ENTRAR, SAIR e VOLTAR para a posse do grupo Protect4 várias
 --      vezes (reposse). O tempo de atendimento conta a soma do tempo ATIVO em
---      TODAS as janelas em que o A2B teve a posse, não só a última.
+--      TODAS as janelas em que o Protect4 teve a posse, não só a última.
 --   2) Status que CONTAM como ativo: 'Em andamento' e 'Aberto, aguarda
---      atendimento' (a espera inicial na fila do A2B, antes do primeiro
+--      atendimento' (a espera inicial na fila do Protect4, antes do primeiro
 --      atendimento). Qualquer outro status (Agendado, Aguarda atendimento,
 --      Em homologação, Em teste na TI, etc.) NÃO conta.
 --   3) Recorte: a soma é cortada no terminal (resolução -> Em homologação; senão
@@ -950,7 +950,7 @@ CREATE INDEX IX_GrupoEventos_id_epoch ON #GrupoEventos(id, ev_epoch);
 
 -- [6.3.2] Estado de grupo inicial do chamado (na criação).
 -- Se houve mudança de grupo, o estado inicial é a ORIGEM da primeira mudança.
--- Se não houve nenhuma mudança de grupo e a categoria é A2B, nasceu no A2B.
+-- Se não houve nenhuma mudança de grupo e a categoria é Protect4, nasceu no Protect4.
 IF OBJECT_ID('tempdb..#GrupoInicial') IS NOT NULL DROP TABLE #GrupoInicial;
 SELECT
     b.id,
@@ -972,10 +972,10 @@ OUTER APPLY (
 
 CREATE UNIQUE CLUSTERED INDEX IX_GrupoInicial_id ON #GrupoInicial(id);
 
--- [6.3.3] Janelas de posse A2B: ilhas em que o grupo vigente é A2B.
+-- [6.3.3] Janelas de posse Protect4: ilhas em que o grupo vigente é Protect4.
 -- A linha de tempo de grupo = estado inicial (open_date) + cada mudança de grupo.
 -- O grupo de cada trecho vale até a próxima mudança (ou até o terminal).
--- Mantém só os trechos A2B, recortados no terminal. Trechos da timeline já são
+-- Mantém só os trechos Protect4, recortados no terminal. Trechos da timeline já são
 -- disjuntos, então não há sobreposição/duplicidade.
 IF OBJECT_ID('tempdb..#JanelasA2B') IS NOT NULL DROP TABLE #JanelasA2B;
 ;WITH timeline AS (
@@ -1075,9 +1075,9 @@ SELECT
             THEN 1 ELSE 0
     END AS origem_ativo,
     -- Marca se o status ativo e a FILA 'Aberto, aguarda atendimento' (espera que
-    -- viaja com o chamado e conta ao entrar na A2B) e, abaixo, se e 'Em andamento'.
+    -- viaja com o chamado e conta ao entrar na Protect4) e, abaixo, se e 'Em andamento'.
     -- As duas marcas decidem, em [6.3.6], o que conta quando o status ativo ja
-    -- vinha de antes da entrada na A2B.
+    -- vinha de antes da entrada na Protect4.
     CASE WHEN dest.destino COLLATE Latin1_General_CI_AI LIKE N'Aberto%aguarda%atendimento%'
          THEN 1 ELSE 0 END AS destino_aberto,
     CASE WHEN orig.origem COLLATE Latin1_General_CI_AI LIKE N'Aberto%aguarda%atendimento%'
@@ -1240,8 +1240,8 @@ CREATE INDEX IX_SegAtivoA2B_id ON #SegAtivoA2B(id, ini);
 -- tempo representa o processamento/fila inicial que o BO nao conta como
 -- atendimento. Aqui materializamos o piso = open_date + tempo_gasto_do_Inicial.
 -- A contagem ativa nunca comeca antes desse piso. Para chamados que entraram na
--- A2B por transferencia, o piso fica antes da janela A2B e nao tem efeito; so
--- afeta os que nasceram na A2B (janela comeca na criacao), cortando o pedaco
+-- Protect4 por transferencia, o piso fica antes da janela Protect4 e nao tem efeito; so
+-- afeta os que nasceram na Protect4 (janela comeca na criacao), cortando o pedaco
 -- inicial exatamente como o BO. init_gasto = maior time_spent entre os eventos
 -- de act_log no instante da criacao (system_time = open_date).
 IF OBJECT_ID('tempdb..#PisoInicial') IS NOT NULL DROP TABLE #PisoInicial;
@@ -1260,7 +1260,7 @@ WHERE b.open_date IS NOT NULL;
 
 CREATE UNIQUE CLUSTERED INDEX IX_PisoInicial_id ON #PisoInicial(id);
 
--- [6.3.6] Interseção dos segmentos ativos com as janelas de posse A2B, em
+-- [6.3.6] Interseção dos segmentos ativos com as janelas de posse Protect4, em
 -- horário do Brasil. Cada peça é um trecho realmente contado.
 IF OBJECT_ID('tempdb..#PecasAtivasA2B') IS NOT NULL DROP TABLE #PecasAtivasA2B;
 SELECT
@@ -1275,7 +1275,7 @@ LEFT JOIN #PisoInicial AS pi
     ON pi.id = s.id
 CROSS APPLY (
     -- inicio da janela elevado pelo piso do Inicial (criacao + Tempo Gasto da
-    -- criacao). So afeta quem nasceu na A2B; transferidos ja comecam depois.
+    -- criacao). So afeta quem nasceu na Protect4; transferidos ja comecam depois.
     SELECT win_ini_aj = CASE
         WHEN ISNULL(pi.piso_inicial_epoch, j.win_inicio_epoch) > j.win_inicio_epoch
         THEN ISNULL(pi.piso_inicial_epoch, j.win_inicio_epoch)
@@ -1288,12 +1288,12 @@ CROSS APPLY (
         fim_ep = CASE WHEN s.fim < j.win_fim_epoch THEN s.fim ELSE j.win_fim_epoch END
 ) AS ov
 WHERE ov.fim_ep > ov.ini_ep
-  -- Status ativo que ja vinha de ANTES da entrada na A2B (s.ini < win_inicio):
+  -- Status ativo que ja vinha de ANTES da entrada na Protect4 (s.ini < win_inicio):
   --   - a FILA 'Aberto, aguarda atendimento' (aberto_fila = 1) conta;
   --   - o 'Em andamento' herdado (em_andamento = 1) conta;
   --   - o 'Reaberto' herdado nao conta.
   -- Em todos os casos a peca comeca em ov.ini_ep = MAX(inicio do segmento,
-  -- entrada na A2B) e termina em MIN(fim do segmento, saida da A2B): nada antes
+  -- entrada na Protect4) e termina em MIN(fim do segmento, saida da Protect4): nada antes
   -- da entrada nem depois da saida e contado, e as pausas e o terminal ja
   -- cortaram o segmento. Status ativo iniciado dentro da janela conta sempre.
   AND (s.aberto_fila = 1 OR s.em_andamento = 1 OR s.ini >= j.win_inicio_epoch);
@@ -1341,7 +1341,7 @@ FROM sys.all_objects a
 CROSS JOIN sys.all_objects b;
 
 --------------------------------------------------------------------------------
--- [7.1] MOTOR PRINCIPAL (cont.): soma das peças ativas por janela A2B com regra
+-- [7.1] MOTOR PRINCIPAL (cont.): soma das peças ativas por janela Protect4 com regra
 --       corrida (P1/P2) ou comercial 08:00-20:00 seg-sex (P3/P4/P5).
 --------------------------------------------------------------------------------
 IF OBJECT_ID('tempdb..#TempoAtivoJanelasA2B') IS NOT NULL DROP TABLE #TempoAtivoJanelasA2B;
@@ -1474,7 +1474,7 @@ CREATE UNIQUE CLUSTERED INDEX IX_TempoAtendimentoRotina_id ON #TempoAtendimentoR
 --   - usa tempo corrido no trecho, sem recorte comercial;
 --   - recorta no intervalo [Data Abertura FARC, fechamento].
 --
--- No calculo final ele e combinado (max) com o tempo ativo nas janelas A2B.
+-- No calculo final ele e combinado (max) com o tempo ativo nas janelas Protect4.
 --------------------------------------------------------------------------------
 IF OBJECT_ID('tempdb..#StatusEventosLead') IS NOT NULL DROP TABLE #StatusEventosLead;
 
@@ -1555,8 +1555,8 @@ JOIN #JanelasA2B AS j
     ON j.id = b.id
 CROSS APPLY (
     -- Recorte por janela: so conta o 'Em andamento' que cai DENTRO de uma janela
-    -- de posse A2B, igual ao #PecasAtivasA2B. 'Em andamento' sob outro grupo
-    -- (fora das janelas) nao entra no Tempo de Atendimento da A2B.
+    -- de posse Protect4, igual ao #PecasAtivasA2B. 'Em andamento' sob outro grupo
+    -- (fora das janelas) nao entra no Tempo de Atendimento da Protect4.
     SELECT
         ini_ep = CASE WHEN clip.ini > j.win_inicio_epoch THEN clip.ini ELSE j.win_inicio_epoch END,
         fim_ep = CASE WHEN clip.fim < j.win_fim_epoch    THEN clip.fim    ELSE j.win_fim_epoch    END
@@ -1624,7 +1624,7 @@ CREATE UNIQUE CLUSTERED INDEX IX_TempoAtendimentoStatusLead_id ON #TempoAtendime
 --   ROTINA  -> categorias de rotina (passagem de turno / job summary): intervalo
 --              Data Abertura FARC -> Fechamento.
 --   CONTIDO -> demais: tempo em 'Em andamento'. No calculo final ele e combinado
---              (max) com o tempo ativo nas janelas A2B, que cobre a fila inicial
+--              (max) com o tempo ativo nas janelas Protect4, que cobre a fila inicial
 --              e a reposse. O antigo motor v10 foi removido.
 --------------------------------------------------------------------------------
 IF OBJECT_ID('tempdb..#MotorBase_FARC_P4') IS NOT NULL DROP TABLE #MotorBase_FARC_P4;
@@ -1641,7 +1641,7 @@ SELECT
         WHEN b.categoria_sym COLLATE Latin1_General_CI_AI LIKE N'A2B.Realizar - Passagem de turno%'
           OR b.categoria_sym COLLATE Latin1_General_CI_AI LIKE N'A2B.Job Summary Report%'
             THEN N'Regra BO: rotina operacional por intervalo Data Abertura FARC -> Fechamento'
-        ELSE N'Regra BO: motor unico = tempo em Em andamento (contido), combinado no final com o tempo ativo nas janelas A2B'
+        ELSE N'Regra BO: motor unico = tempo em Em andamento (contido), combinado no final com o tempo ativo nas janelas Protect4'
     END,
     tempo_base_seg = CASE
         WHEN b.categoria_sym COLLATE Latin1_General_CI_AI LIKE N'A2B.Realizar - Passagem de turno%'
@@ -1666,10 +1666,10 @@ CREATE UNIQUE CLUSTERED INDEX IX_MotorBase_id ON #MotorBase_FARC_P4(id);
         sl.tipo_resolucao,
         -- Regra final escolhida: por padrao o motor BASE. Vira o motor ATIVO
         -- (tempo de 'Aberto, aguarda atendimento' + 'Em andamento' desde a entrada
-        -- na A2B, somado em TODAS as janelas de posse) sempre que ele somar mais
+        -- na Protect4, somado em TODAS as janelas de posse) sempre que ele somar mais
         -- que o base, pois isso significa que o base perdeu tempo: ou a fila
         -- inicial ('Aberto, aguarda atendimento') antes do 1o 'Em andamento', ou
-        -- janelas de reposse anteriores (A2B -> outro -> A2B). Rotinas nunca mudam.
+        -- janelas de reposse anteriores (Protect4 -> outro -> Protect4). Rotinas nunca mudam.
         CASE
             WHEN rb.regra_base <> N'ROTINA_INTERVALO_ABERTURA_FECHAMENTO'
              AND ISNULL(taj.tempo_ativo_janelas_a2b_seg, 0) > ISNULL(rb.tempo_base_seg, 0)
@@ -1684,8 +1684,8 @@ CREATE UNIQUE CLUSTERED INDEX IX_MotorBase_id ON #MotorBase_FARC_P4(id);
              AND ISNULL(taj.tempo_ativo_janelas_a2b_seg, 0) > ISNULL(rb.tempo_base_seg, 0)
              AND ISNULL(taj.tempo_ativo_janelas_a2b_seg, 0) > 0
                 THEN CASE WHEN ISNULL(qj.qtd_janelas_a2b, 0) > 1
-                          THEN N'Reposse A2B: chamado reentrou na A2B (varias janelas de posse). Soma o tempo ativo de TODAS as janelas, pois o base contava so a ultima.'
-                          ELSE N'Fila inicial A2B: conta ''Aberto, aguarda atendimento'' desde a entrada na A2B ate o 1o ''Em andamento'', que o motor base ignorava.' END
+                          THEN N'Reposse Protect4: chamado reentrou na Protect4 (varias janelas de posse). Soma o tempo ativo de TODAS as janelas, pois o base contava so a ultima.'
+                          ELSE N'Fila inicial Protect4: conta ''Aberto, aguarda atendimento'' desde a entrada na Protect4 ate o 1o ''Em andamento'', que o motor base ignorava.' END
             ELSE rb.motivo_base
         END AS motivo_regra_tempo_farc,
         ISNULL(tl.tempo_atendimento_log_total_seg, 0) AS tempo_atendimento_log_total_seg,
@@ -1812,7 +1812,7 @@ SELECT
         CONVERT(decimal(18, 2), f.atendimento_excedido_seg / 3600.0)
     END AS [nHR_FARC],
 
-    -- [FARC] = nHR proporcional x fator 0,3 (fator contratual do A2B/Protect4).
+    -- [FARC] = nHR proporcional x fator 0,3 (fator contratual do Protect4).
     -- Calculado a partir do quociente cheio, não do nHR já arredondado a 2 casas.
     CASE WHEN f.atendimento_excedido_seg IS NULL THEN NULL ELSE
         CONVERT(decimal(18, 2), (f.atendimento_excedido_seg / 3600.0) * 0.3)
@@ -1826,7 +1826,7 @@ OPTION (RECOMPILE);
 -- Diagnóstico opcional: quebra os intervalos ativos usados no FARC.
 IF @MostrarDiagnostico = 1
 BEGIN
-    -- Janelas de posse A2B (uma linha por janela; reposse aparece como várias).
+    -- Janelas de posse Protect4 (uma linha por janela; reposse aparece como várias).
     SELECT
         b.ref_num AS SDM,
         DATEADD(HOUR, -@HorasBrasilParaUTC, DATEADD(SECOND, j.win_inicio_epoch, @Epoch)) AS JanelaInicioBR,
@@ -1839,7 +1839,7 @@ BEGIN
         ON b.id = j.id
     ORDER BY b.ref_num, j.win_inicio_epoch;
 
-    -- Peças ativas realmente contadas (interseção segmento ativo x janela A2B).
+    -- Peças ativas realmente contadas (interseção segmento ativo x janela Protect4).
     SELECT
         b.ref_num AS SDM,
         p.inicio_br AS PecaInicioBR,
@@ -1855,7 +1855,7 @@ BEGIN
     ORDER BY b.ref_num, p.inicio_br;
 
     -- AUDITORIA por chamado: motor base, motor reposse, delta, qtd de janelas
-    -- A2B e a regra final efetivamente escolhida (mesma logica do calculo final).
+    -- Protect4 e a regra final efetivamente escolhida (mesma logica do calculo final).
     SELECT
         b.ref_num AS SDM,
         b.categoria_sym AS Categoria,

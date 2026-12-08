@@ -186,7 +186,7 @@ São os dados do próprio chamado. Aparecem **uma vez só**, mesmo que os dois i
 | `Responsável Abertura` | Quem abriu | `ca_contact` | texto |
 | `Responsável Atendimento` | Quem estava atribuído | `ca_contact` | texto |
 | `Resumo` | Título do chamado | `call_req.summary` | texto |
-| `Data Abertura` | Início da contagem: entrada do chamado no grupo A2B | log de transferência de grupo, com abertura como fallback | data e hora |
+| `Data Abertura` | Início da contagem: entrada do chamado no grupo Protect4 | log de transferência de grupo, com abertura como fallback | data e hora |
 | `Data Captura` | Primeira ida do status para "Em andamento" | `act_log` | data e hora |
 | `Data de Fechamento` | Fechamento do chamado | `call_req.close_date` | data e hora |
 | `Dia da Semana do Fechamento` | Segunda-feira a Domingo | calculado | texto |
@@ -231,7 +231,7 @@ O FARC mede **quanto tempo se trabalhou no chamado até resolvê-lo**.
 
 | Coluna | Significado | Formato |
 |---|---|---|
-| `Tempo de Atendimento` | Tempo ativo somado em todas as janelas de posse do A2B | texto `HH:MM:SS` |
+| `Tempo de Atendimento` | Tempo ativo somado em todas as janelas de posse do Protect4 | texto `HH:MM:SS` |
 | `Tempo de Atendimento (s)` | O mesmo tempo, **em segundos** | número |
 | `Tempo Atendimento Excedido` | Quanto passou da meta de resolução | texto `HH:MM:SS` |
 | `Tempo Atendimento Excedido (s)` | O mesmo excedente, **em segundos** | número |
@@ -247,8 +247,8 @@ Repare que o **fator do FARC (0,3) é diferente do fator do FAIA (0,1)**. São i
 
 **FAIA e FARC não medem a mesma coisa.**
 
-- **FAIA** olha só o **começo**: da entrada do chamado no grupo A2B até a primeira ida para "Em andamento". É um ponto no tempo.
-- **FARC** olha a **duração do trabalho**: soma o tempo em que o chamado esteve efetivamente ativo com o A2B, até a resolução.
+- **FAIA** olha só o **começo**: da entrada do chamado no grupo Protect4 até a primeira ida para "Em andamento". É um ponto no tempo.
+- **FARC** olha a **duração do trabalho**: soma o tempo em que o chamado esteve efetivamente ativo com o Protect4, até a resolução.
 
 Um chamado pode atender o FAIA (alguém pegou em 5 minutos) e estourar o FARC (só ficou pronto três dias depois). E vice-versa.
 
@@ -261,8 +261,14 @@ Um chamado pode atender o FAIA (alguém pegou em 5 minutos) e estourar o FARC (s
 **Entrada no grupo, posse e reposse:**
 
 - A contagem **não começa na abertura do chamado no SDM**, e sim quando ele entra na posse do grupo **Fornecedores - A2B**. Se nasceu no grupo, aí sim vale a abertura.
-- **Posse** é o período em que o chamado esteve com o grupo A2B.
+- **Posse** é o período em que o chamado esteve com o grupo Protect4.
 - **Reposse** é quando o chamado sai do grupo e depois volta. Nesse caso existem várias janelas de posse, e o FARC **soma todas** — não só a última. Tempo que o chamado passou em outro grupo não conta.
+
+**`Agendado` não conta no primeiro atendimento (desde 2026-12-08):**
+
+- Do `Tempo Primeiro Atendimento` é descontado o tempo em que o chamado esteve em "Agendado" entre a entrada no grupo e a captura, com o mesmo calendário do FAIA (corrido em P1/P2; comercial, sem fim de semana, feriado e ponto facultativo, em P3 a P5).
+- O agendamento **não** é a captura: a captura continua sendo o primeiro "Em andamento", com os mesmos fallbacks.
+- Cobre o chamado que chega agendado, o agendamento feito depois da entrada (pelo COI ou pela Protect4) e vários agendamentos, cada trecho contado uma vez. O tempo nunca fica negativo. Detalhes em [`docs/faia-calculation.md`](../docs/faia-calculation.md) (seção 2).
 
 **Registro da solução (`SOLN`) como pausa:**
 
@@ -276,13 +282,13 @@ Um chamado pode atender o FAIA (alguém pegou em 5 minutos) e estourar o FARC (s
 - Cada chamado aparece **uma única vez**.
 - As tabelas que têm vários registros por chamado (como os logs) são **agregadas antes** de serem juntadas ao resultado, então elas não multiplicam linhas.
 - O FAIA e o FARC são unidos pela chave interna do chamado, não pelo texto do SDM.
-- Os dois indicadores têm escopos ligeiramente diferentes: o FAIA exige que o chamado **encerre** no grupo A2B, o FARC não. Por isso a junção preserva os dois lados. Um chamado que exista só para o FARC aparece com as colunas do FAIA **vazias** — ele não some do resultado.
+- Os dois indicadores têm escopos ligeiramente diferentes: o FAIA exige que o chamado **encerre** no grupo Protect4, o FARC não. Por isso a junção preserva os dois lados. Um chamado que exista só para o FARC aparece com as colunas do FAIA **vazias** — ele não some do resultado.
 
 ---
 
 ## 10. Feriados e pontos facultativos
 
-A lista de datas que **não** são dias úteis fica no **calendário** `feriados.txt`, e não no SQL: no SharePoint para o painel, lido a cada atualização, e em `docs/feriados.txt` para as consultas individuais. É o calendário do TCU, o mesmo para Virtual TI, Decision e A2B (não há lista por projeto). Formato do arquivo, cadastro de um ano novo, falhas e SharePoint na [seção 14](#14-feriados-e-sharepoint). A lista é usada só no **calendário comercial** (P3, P4 e P5). Chamados **P1 e P2 contam corrido** e ignoram essa lista por completo.
+A lista de datas que **não** são dias úteis fica no **calendário** `feriados.txt`, e não no SQL: no SharePoint para o painel, lido a cada atualização, e em `docs/feriados.txt` para as consultas individuais. É o calendário do TCU, o mesmo para Virtual TI, Decision e Protect4 (não há lista por projeto). Formato do arquivo, cadastro de um ano novo, falhas e SharePoint na [seção 14](#14-feriados-e-sharepoint). A lista é usada só no **calendário comercial** (P3, P4 e P5). Chamados **P1 e P2 contam corrido** e ignoram essa lista por completo.
 
 O bloco `[S.2]` do SQL recebe a lista no parâmetro `@Feriados`, valida e monta **duas** tabelas, e o FAIA e o FARC usam **as mesmas duas** — não existe um calendário para cada indicador:
 
@@ -311,7 +317,7 @@ No arquivo, as duas classificações ficam juntas na seção `## Feriados móvei
 2. Acrescente a data, sozinha na linha, sob o `Ano de AAAA.` da seção `## Feriados móveis/diferenciados e pontos facultativos`. Registre a Portaria (número e código de autenticidade) no histórico do projeto (`project-context/`). Ex.: `05-06-2026` (Portaria-TCU nº 1/2026). Feriados nacionais fixos (`DD-MM`) já valem todo ano e não se repetem.
 3. Não inclua sábados e domingos — já são tratados automaticamente.
 4. Salve. A próxima atualização do painel já usa a lista nova: não é preciso mudar o SQL nem republicar o relatório.
-5. Copie o mesmo arquivo para o `docs/feriados.txt` dos repositórios Virtual TI, Decision e A2B e para `Documentos e Relatórios/feriados.txt`, e rode `tools/verificar_feriados.ps1`; as consultas individuais passam a usar a lista nova.
+5. Copie o mesmo arquivo para o `docs/feriados.txt` dos repositórios Virtual TI, Decision e Protect4 e para `Documentos e Relatórios/feriados.txt`, e rode `tools/verificar_feriados.ps1`; as consultas individuais passam a usar a lista nova.
 6. Valide um chamado P3/P4/P5 que atravesse a nova data.
 
 Data inválida, repetida, fora do formato ou fora da seção certa, ou arquivo inacessível, **falham a atualização** com mensagem.
@@ -325,9 +331,9 @@ Data inválida, repetida, fora do formato ou fora da seção certa, ou arquivo i
 | 2025 | Portaria-TCU nº 10, de 13/01/2025 | nº 67, nº 157 e nº 176 de 2025 | 03/03, 04/03, 05/03, 17/04, 18/04, 02/05, 19/06, 20/06, 27/10, 21/11, 24/12, 26/12, 31/12 |
 | 2026 | Portaria-TCU nº 1, de 08/01/2026 (02/01 também pela nº 179/2025) | nº 93 de 2026 | 02/01, 16–18/02, 02/04, 03/04, 20/04, 04/06, 05/06, 29/06, 28/10, 24/12, 31/12 |
 
-O PDF da portaria de 2026 guardado em `Documentos e Relatórios` é a versão **original**: a data de 29/06/2026 veio depois, pela Portaria nº 93/2026, e não aparece nele. Até 2026-10-06 a A2B só tinha as datas de 2025 a partir de 27/10 e tinha 05/04/2026 (Páscoa, domingo), que não está na Portaria; desde 2026-10-07 usa o calendário completo, igual ao da Virtual TI e da Decision.
+O PDF da portaria de 2026 guardado em `Documentos e Relatórios` é a versão **original**: a data de 29/06/2026 veio depois, pela Portaria nº 93/2026, e não aparece nele. Até 2026-10-06 a Protect4 só tinha as datas de 2025 a partir de 27/10 e tinha 05/04/2026 (Páscoa, domingo), que não está na Portaria; desde 2026-10-07 usa o calendário completo, igual ao da Virtual TI e da Decision.
 
-As consultas individuais (`consulta_faia_a2b_protect4.sql` e `consulta_farc_a2b_protect4.sql`) leem a mesma lista da A2B, pelo mesmo parâmetro, e montam `#FeriadosFixos` e `#FeriadosPorData`. Não há mais lista própria em cada consulta.
+As consultas individuais (`consulta_faia_a2b_protect4.sql` e `consulta_farc_a2b_protect4.sql`) leem a mesma lista da Protect4, pelo mesmo parâmetro, e montam `#FeriadosFixos` e `#FeriadosPorData`. Não há mais lista própria em cada consulta.
 
 ---
 
@@ -404,7 +410,7 @@ Se os dois números forem diferentes, existe duplicidade e o resultado não deve
 - o `.m` foi validado com o motor do Power BI Desktop, fora do PBIX e com o arquivo de feriados servido localmente: executa com as duas fontes como Organizacional e o firewall de privacidade ativo, e devolve o mesmo resultado do SQL. A primeira versão gerada (um passo por etapa) era recusada pelo firewall (*Formula.Firewall*); a atual faz tudo num único passo (`Fonte`). O acesso ao SharePoint Online real (OAuth2), o gateway e o refresh no serviço ainda dependem de validação no PBIX ([seção 14](#14-feriados-e-sharepoint)).
 - nas colunas compartilhadas `Data Abertura` e `Data Captura`, o painel usa o valor da metade FAIA, que difere do FARC individual em alguns chamados — 9 dos 234 do ciclo 24/03–23/04/2026. As colunas do FARC coincidem nos 234.
 - a regra de arredondamento (proporcional, em vez de "hora ou fração") **ainda não foi confirmada contra o edital**. Se o edital exigir "hora ou fração", os quatro indicadores do projeto precisarão ser revistos.
-- desde 2026-10-07 o painel e as duas consultas individuais leem a mesma lista de feriados da A2B. A diferença antiga do FAIA individual (sem `2025-12-24` e `2025-12-31`) acabou.
+- desde 2026-10-07 o painel e as duas consultas individuais leem a mesma lista de feriados da Protect4. A diferença antiga do FAIA individual (sem `2025-12-24` e `2025-12-31`) acabou.
 
 ---
 
@@ -417,7 +423,7 @@ de feriados no SharePoint.
 ### Onde fica o texto SQL
 
 1. No Power BI Desktop: **Página Inicial → Transformar dados**. Abre o Power Query.
-2. No painel **Consultas**, à esquerda, selecione a consulta da A2B.
+2. No painel **Consultas**, à esquerda, selecione a consulta da Protect4.
 3. **Página Inicial → Editor Avançado.** O SQL está no texto `SqlTexto`.
 4. Depois de editar: **Concluído → Fechar e aplicar**. Na primeira atualização o Power BI pede para **aprovar a consulta nativa** — aprove.
 
@@ -453,19 +459,19 @@ Sem mexer no SQL nem republicar o relatório:
 4. **Corrigir:** edite a data na linha existente.
 5. **Remover:** apague a linha da data.
 6. Salve. A próxima atualização do painel já usa a lista nova.
-7. Copie o mesmo arquivo para o `docs/feriados.txt` dos repositórios Virtual TI, Decision e A2B e para `Documentos e Relatórios/feriados.txt`, e rode `tools/verificar_feriados.ps1`; as consultas individuais passam a usar a lista nova.
+7. Copie o mesmo arquivo para o `docs/feriados.txt` dos repositórios Virtual TI, Decision e Protect4 e para `Documentos e Relatórios/feriados.txt`, e rode `tools/verificar_feriados.ps1`; as consultas individuais passam a usar a lista nova.
 
 **Cuidados.**
 
 - Data inválida, repetida, fora do formato, fora da seção certa, seção desconhecida ou arquivo inacessível **falham a atualização** com a linha do problema.
 - Um dia cadastrado deixa de contar como tempo **comercial** (P3, P4 e P5). P1 e P2 contam corrido e não mudam.
 - Os valores só mudam depois de **atualizar**. Como o cálculo usa a vida inteira de cada chamado, uma data nova pode alterar chamados de ciclos já carregados.
-- Incluir uma data nova **muda resultado**. Na A2B, isso exige validação antes de ir para o painel.
+- Incluir uma data nova **muda resultado**. Na Protect4, isso exige validação antes de ir para o painel.
 
 ## 14. Feriados e SharePoint
 
 O calendário de feriados e pontos facultativos do TCU fica no arquivo
-`feriados.txt`, e não no SQL. É o mesmo para Virtual TI, Decision e A2B. Esta
+`feriados.txt`, e não no SQL. É o mesmo para Virtual TI, Decision e Protect4. Esta
 seção é a referência completa do arquivo e da leitura pelo Power BI; o próprio
 arquivo traz só um resumo de cinco linhas, para que as datas fiquem logo no
 início.
@@ -559,7 +565,7 @@ Ordem segura:
 
 1. Publicar nos repositórios os leitores que aceitam os dois formatos.
 2. A equipe responsável atualiza a consulta de cada painel (Virtual TI,
-   Decision e A2B) com o `.m` novo e confirma uma atualização bem-sucedida.
+   Decision e Protect4) com o `.m` novo e confirma uma atualização bem-sucedida.
 3. Só depois, substituir o `feriados.txt` do SharePoint pelo formato de duas
    seções.
 
@@ -572,7 +578,7 @@ atualização desse painel falharia com "seção desconhecida".
 | Cópia | Quem usa |
 |---|---|
 | SharePoint, site `EstgioSidatTCU`, biblioteca *Documentos Compartilhados*, pasta `Atividades Avulsas/Indicadores e Relatórios de Serviços/Documentos e Relatórios/` | **o Power BI** (os três relatórios) |
-| `docs/feriados.txt` dos repositórios Virtual TI, Decision e A2B | consultas executadas pelo repositório (`tools/executar_consulta.ps1`) e o verificador |
+| `docs/feriados.txt` dos repositórios Virtual TI, Decision e Protect4 | consultas executadas pelo repositório (`tools/executar_consulta.ps1`) e o verificador |
 | `Documentos e Relatórios/feriados.txt` (pasta de trabalho, fora do Git) | referência; conferida pelo verificador |
 
 As cópias do repositório e a de `Documentos e Relatórios` devem ser idênticas;

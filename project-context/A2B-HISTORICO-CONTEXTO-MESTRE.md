@@ -25380,3 +25380,92 @@ atendimento" (06/11 14:44:31 → 14:46:30 = 1:59 e 07/11 20:01:01 → 20:15:20 =
 14:19). "Aguarda atendimento" é espera depois do trabalho e não conta
 (`docs/farc-calculation.md` seção 5); só a fila inicial "Aberto, aguarda
 atendimento" conta. A regra não foi alterada para chegar aos 37 min.
+
+## 83. 2026-12-08 — Agendado fora do primeiro atendimento, nome Protect4 e painel harmonizado
+
+### 83.1. Decisão vigente: `Agendado` não conta no FAIA
+
+Desde 2026-12-08 o `Tempo Primeiro Atendimento` desconta o tempo em "Agendado"
+entre a `Data Abertura` (entrada no grupo) e a `Data Captura`. O agendamento
+**não** é a captura: a captura continua sendo o primeiro "Em andamento", com os
+fallbacks existentes. A mesma regra entrou na Virtual TI e na Decision.
+
+Base da decisão (investigação anterior, só leitura): nos 535 chamados dos
+relatórios originais do BO da Decision e da Protect4, nenhum tinha "Agendado"
+antes do primeiro atendimento; na Virtual TI o relatório do fornecedor não
+contou o agendamento (1647942). O BO da Protect4 também não soma janelas de
+posse (conta da primeira entrada no grupo), diferença de metodologia já
+conhecida e mantida.
+
+Implementação (`queries/consulta_faia_a2b_protect4.sql` e
+`queries/consulta_faia_farc_painel.sql`, bloco novo `[8.2]`, antes do `[9]`):
+
+- `#FAIA_StatusAgendado`: eventos `ST`, `RE`, `RO`, `CL`, `CLREQ` com
+  "alterado de"/"changed from", e `SOLN`, em ordem de `system_time` e
+  `act_log.id`;
+- `#FAIA_AgendadoTrecho`: na abertura, a origem do primeiro evento (chega
+  agendado); depois, o destino de cada evento; `SOLN` cujo evento seguinte sai
+  de "Agendado" também abre trecho. Recorte em [Data Abertura, Data Captura];
+- `#FAIA_AgendadoSeg`: duração corrida e comercial (seg–sex 08–20, sem
+  feriados e pontos facultativos), com o mesmo corte por dia do `bh`;
+- cálculo: `segundos_corridos`/`segundos_comerciais` menos o Agendado do mesmo
+  calendário, nunca abaixo de zero. Trechos disjuntos: nenhum desconto duplo.
+
+O FARC (regra f400bdd, `#FARC_SolnPausaA2B`) não mudou.
+
+### 83.2. Regressão no SQL Server (`bdados-14r`/`mdb`, só leitura)
+
+Antes = `f400bdd`; depois = versão final. Mesmo dia, mesmo `docs/feriados.txt`,
+consulta do painel com `@PBI_QuantidadeCiclos` 12, 36 e 300, SDM a SDM e coluna a
+coluna.
+
+| Janela | Linhas | SDMs alterados | Não Atende → Atende (PA) | FAIA total | FARC |
+|---|---|---|---|---|---|
+| 12 ciclos | 2538 | 2 | 1 | 6,91 → 6,11 | igual (42,34) |
+| 36 ciclos | 7806 | 4 | 2 | 1082,98 → 639,46 | igual |
+| histórico | 15680 | 44 | 33 | 1707,12 → 1180,13 | igual |
+
+| SDM | Agendado descontado | Tempo PA antes → depois | Resultado |
+|---|---|---|---|
+| 1671687 | 23/01/2026 03:53:43 → 24/01 04:01:00 | 12:00:00 → 0:00:00 | FAIA 0,80 → 0; `Não Atende` → `Atende` |
+| 1697412 | 30/04/2026 14:02:23 → 17:39:43 (desde a entrada) | 3:37:20 → 0:00:00 | já `Atende` |
+| 1500467 | 18/03/2024 22:11:26 → 18/09/2024 14:01:01 | 4408:11:54 → 0:22:19 | FAIA 440,79 → 0,01 |
+| 1512719 | 06/05/2024 19:03:19 → 07/05 15:14:16 | 20:25:59 → 0:15:02 | FAIA 1,94 → 0; `Atende` |
+
+No histórico, os outros 40 são de 2021–2023 (1237594 a 1349252, e 1429768):
+33 passam a `Atende`; 6 já atendiam (1252617, 1268757, 1283853, 1286265,
+1338501, 1697412); 5 só reduzem (1242242 FAIA 15,13 → 11,53; 1247691 0,34 →
+0,24; 1275179 2,56 → 0,15; 1341041 2,44 → 0,01; 1500467). Em 1274318 e
+1307544 há reagendamentos sucessivos (3 e 2 trechos), cada um descontado uma
+vez.
+
+Re-validação dos chamados do gerente (12 ciclos): **1745737** = FAIA 0:01:59
+`Atende`, FARC 0:21:03 `Atende`, FARC 0; **1727378** = FAIA 0:01:03, FARC
+2:19:12 `Atende`. Nenhum dos dois tem Agendado antes da captura.
+
+### 83.3. Nome do fornecedor: Protect4
+
+- Texto visível (comentários, documentação, rótulos, ferramentas, painel)
+  passou a **Protect4**: `@FornecedorNome`/`@PBI_FornecedorNome` = `Protect4`,
+  rótulos "grupo Protect4", cabeçalho da consulta do painel, textos internos de
+  motivo do FARC ("Reposse Protect4", "Fila inicial Protect4").
+- Ficam como estão, por serem identificadores técnicos ou históricos: o grupo
+  `Fornecedores - A2B` no SDM, as categorias `A2B.*` e os padrões `LIKE`
+  (inclusive `%A2B/Protect4%`, que casa com o texto gravado no SDM), os códigos
+  internos `REPOSSE_A2B_MULTIPLAS_JANELAS`/`ATIVO_A2B_FILA_INICIAL`, as tabelas
+  temporárias `#*A2B`, os nomes de arquivos e do repositório, e as seções
+  antigas deste histórico.
+- "A2B/Protect4" não é usado como nome atual. A distinção está no `README.md`
+  (seção "Nome do fornecedor").
+
+### 83.4. Painel
+
+Fundos de página harmonizados com a identidade visual do painel do COI (Figma,
+PNG 4x 5120×2880: `Tela inicial`, `FAIA`, `FARC`, `Documentação`), mesma
+geometria dos fundos anteriores; M da `Consulta` e HTML da `Documentacao`
+trocados pelos novos. Nenhum visual do relatório tinha "A2B" visível.
+
+Arquivos: as três consultas, `powerbi/consulta_faia_farc_power_bi.m`
+(gerado), `docs/faia-calculation.md` (seção 2), `docs/farc-calculation.md`,
+`powerbi/powerbi-query.md`, `powerbi/documentacao-powerbi-a2b.html`,
+`README.md`, `support/consulta_logs_chamados_listados.sql` e `tools/*.ps1`.
