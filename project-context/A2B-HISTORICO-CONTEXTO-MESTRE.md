@@ -25630,3 +25630,62 @@ e depois (PBIX novo reaberto): tabelas (linhas e SHA-256 do conteúdo), medidas
   O PBIX da manhã não foi sobrescrito.
 - Cópias antes desta etapa: `paineis-backup-2026-12-09b\pbip-antes\Protect4\` e
   `paineis-backup-2026-12-09b\layouts-antes\Protect4\`.
+
+## 86. 2026-12-09 (3ª) — Menu superior e Limpar filtros no modelo do COI
+
+Etapa só visual. Nada mudou em SQL, `.m`, regras de FAIA, FARC, `Agendado`,
+`SOLN` (inclusive a correção da pausa SOLN com evidência) e ciclo 24-24,
+medidas, relações, filtros ou dados. Nenhuma tabela foi atualizada. A
+organização das páginas FAIA e FARC da §85 foi mantida.
+
+### 86.1. O que mudou
+
+- **Menu superior = o do COI.** As pílulas da §84 deram lugar a instâncias do
+  componente do COI `COI/Navegação/Botão`, com as mesmas regras do menu do COI:
+  altura 32, `y` 20, espaço 6, raio 16, DIN Medium 12, largura = rótulo +
+  ícone + 30, ativo `#25247B` com texto branco, inativo branco com borda
+  `#DCDCDC` e texto `#3A3A3A`, fim em x 1270. No Protect4: Início 79 (x 948),
+  FAIA 55 (x 1033), FARC 60 (x 1094), Documentação 110 (x 1160). Nomes de
+  página sem mudança.
+- **Limpar filtros = o botão do COI.** O link com ícone de borracha no canto do
+  cartão Filtros (área clicável x 760,4, y 145,2, 84 × 12,4) foi trocado por uma
+  instância do componente `COI/Botão Limpar filtro`, cópia fiel da pílula
+  original do COI (branca, borda `#DCDCDC`, raio 16, ícone de borracha, DIN
+  Medium 12), com o texto *Limpar filtros*, 119 × 31, no mesmo canto do cartão
+  (x 724, y 140), onde há espaço. **A ação é a do Protect4** (limpar todas as
+  segmentações, como antes); nada do COI foi copiado além da aparência.
+- **Filtros intocados**: caixa azul Período / Ciclo de apuração, Severidade,
+  Tipo e Atende / Não Atende com a mesma posição, tamanho, campos e interações.
+- Figma (`vwvcSDSdcyjKSAKTcREl2w`, página Protect4): quadros `FAIA` (`2:196`),
+  `FARC` (`2:185`) e `Documentação` (`2:180`) com o menu novo (`135:434`,
+  `135:455`, `135:476`); pílulas `135:497` e `135:503` nos grupos Filtros; os
+  links antigos (`126:406`, `126:465`) saíram. PNG 4x (5120×2880) nos fundos das
+  três páginas (mesmo recurso, Alongar, transparência 0%) e em
+  `Painéis\Protect4\Assets\Layouts\`.
+- Power BI: os botões transparentes de navegação foram para cima das pílulas
+  novas, com a formatação dos botões do COI e o destino de cada um; os dois
+  botões Limpar filtros foram para x 724, y 140, 119 × 31.
+
+### 86.2. Verificação
+
+Fotografia completa do modelo do PBIX novo reaberto comparada com a do PBIX da
+§85 (`painel-protect4-atualizado-2026-12-09-v2.pbix`): **61 de 61 itens
+iguais** (tabelas, medidas, consultas, colunas calculadas e relações; a
+correção SOLN segue no modelo). Telas FAIA, FARC e Documentação conferidas no
+Power BI Desktop: menu e pílula no padrão do COI, ciclo 24/10/2026 a
+23/11/2026, 223 analisados, 2 excedidos no FAIA e 2 no FARC, como antes.
+
+Limitação: os botões não foram clicados. No Power BI Desktop a ação de um botão
+pede Ctrl+clique, e o acionamento por UI Automation (sem mouse e teclado) só o
+seleciona. Ação e destino foram conferidos na configuração, não executados.
+
+### 86.3. Arquivos
+
+- Repositório: só este histórico.
+- PBIX novo (não versionado):
+  `C:\Users\X04758606161\Documents\FAIA FARC\Painéis\Protect4\painel-protect4-atualizado-2026-12-09-v3.pbix`.
+  Os PBIX anteriores não foram alterados.
+- PBIP de trabalho: `pbix-trabalho-2026-12-08\Protect4\pbip\`. Cópias antes
+  desta etapa: `paineis-backup-2026-12-09c\pbip-antes\Protect4\` e
+  `paineis-backup-2026-12-09c\layouts-antes\Protect4\`.
+- Nada publicado no Power BI Service nem trocado no SharePoint.
