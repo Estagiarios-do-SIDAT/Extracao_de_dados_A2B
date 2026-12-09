@@ -25560,3 +25560,73 @@ atualização, documentação carregada) e as quatro páginas com o layout novo.
 
 Nenhuma publicação no Power BI Service e nenhuma troca das versões do
 SharePoint.
+
+## 85. 2026-12-09 (2ª) — Organização anterior das páginas FAIA e FARC, com o estilo novo; documentação centralizada
+
+Etapa só visual. Nada mudou em SQL, `.m`, regras de FAIA, FARC, `Agendado`,
+`SOLN` e ciclo 24-24, medidas, relações ou dados.
+
+### 85.1. Páginas FAIA e FARC: posição anterior, estilo novo
+
+A reorganização da §84 tinha mudado demais a área de filtros e a Visão geral.
+Voltou a **organização anterior** (a de 2026-12-08: os quatro filtros em uma
+linha e a Visão geral mais estreita, à direita), **mantendo o estilo novo**
+(identidade COI, cartões de raio 15, caixa azul do período, tipografia DIN e
+cores da §84).
+
+| Elemento | §84 (manhã) | Agora |
+|---|---|---|
+| Cartão Filtros | 644 × 126 | 813 × 126 (x 42, y 131) |
+| Período / Ciclo de apuração | caixa azul (54, 173, 225 × 74) | **sem mudança**: mesma caixa, mesmo visual (52,9; 200,8; 227,3 × 42) |
+| Severidade, Tipo, Atende / Não Atende | grade 2 × 2 à direita do divisor | uma linha, alinhados ao campo do ciclo: caixas em x 305, 489 e 673, y 210, 170 × 29; rótulos em y 196, na linha de "Ciclo de apuração" |
+| Limpar filtros | x 593 | x 762 (canto do cartão maior) |
+| Cartão Visão geral | 569 × 126 (x 699) | 400 × 126 (x 868) |
+| Analisados / Excedidos | 265 × 70 cada | 180 × 70 cada (x 882 e 1074); valores centrados sob o rótulo |
+| Tabela | 1226 × 437 (y 270) | sem mudança |
+
+No Power BI só mudaram posições: segmentações Severidade, Tipo e Atende
+(x 295,9 / 479,9 / 663,9, y 200,8, 188,3 × 42), botão Limpar filtros
+(x 760,4), cartões Analisados (x 926,5 FAIA; 926,6 FARC) e Excedidos
+(x 1130,25 FAIA; 1132,5 FARC). Campos, filtros, ações e interações iguais. A
+segmentação do ciclo e a tabela não foram tocadas.
+
+Figma (`vwvcSDSdcyjKSAKTcREl2w`, página Protect4): quadros `FAIA` (`2:196`) e
+`FARC` (`2:185`) ajustados; cópia do estado da manhã em "Legado — FAIA/FARC
+2026-12-09 antes de restaurar a organização (não exportar)" (`128:244`,
+`128:292`). PNG 4x (5120×2880) em `Painéis\Protect4\Assets\Layouts\` e nos
+fundos das duas páginas (mesmo recurso, Alongar, transparência 0%).
+
+### 85.2. Documentação centralizada
+
+O bloco externo de `powerbi/documentacao-powerbi-a2b.html` passou de
+`max-width:900px` (encostado à esquerda) para `max-width:920px;margin:0 auto`
+(centralizado), o padrão da Virtual TI. Só essa declaração de CSS. No Power BI,
+trocada a consulta `Documentacao` (texto fixo no M) e atualizada **só essa
+tabela** (XMLA, 3 s); a `Consulta` não foi atualizada nem consultou o SQL
+Server.
+
+### 85.3. Verificação dos dados
+
+Fotografia completa do modelo antes (PBIX `painel-protect4-atualizado-2026-12-09.pbix`)
+e depois (PBIX novo reaberto): tabelas (linhas e SHA-256 do conteúdo), medidas
+(valor e expressão), consultas, colunas calculadas e relações.
+
+| Item | Resultado |
+|---|---|
+| Itens comparados | 61 |
+| Iguais | 59 |
+| Diferentes | 2: consulta e tabela `Documentacao`, só a troca do CSS |
+| `Consulta` | 2538 linhas, 37 colunas, mesmo SHA-256 |
+| `Atualizacao` | igual (09/12/2026 13:34:49) |
+| Medidas | iguais: `Qtd SDM` 2538, `Qtd Primeiro Atendimento Excedido` 38, `Qtd Tempo Atendimento Excedido` 20, `Mostrar Ciclo Tabela` 0 |
+| Colunas `Ciclo` e `Ordem Ciclo`, consultas e 5 relações | iguais |
+| Tela (último ciclo, 24/10 a 23/11/2026) | 223 analisados; 2 excedidos no FAIA e 2 no FARC, como antes |
+
+### 85.4. Arquivos
+
+- Repositório: `powerbi/documentacao-powerbi-a2b.html` (1 linha).
+- PBIX novo (não versionado):
+  `C:\Users\X04758606161\Documents\FAIA FARC\Painéis\Protect4\painel-protect4-atualizado-2026-12-09-v2.pbix`.
+  O PBIX da manhã não foi sobrescrito.
+- Cópias antes desta etapa: `paineis-backup-2026-12-09b\pbip-antes\Protect4\` e
+  `paineis-backup-2026-12-09b\layouts-antes\Protect4\`.
