@@ -25689,3 +25689,53 @@ seleciona. Ação e destino foram conferidos na configuração, não executados.
   desta etapa: `paineis-backup-2026-12-09c\pbip-antes\Protect4\` e
   `paineis-backup-2026-12-09c\layouts-antes\Protect4\`.
 - Nada publicado no Power BI Service nem trocado no SharePoint.
+
+## 87. 2026-12-09 (4ª) — Limpar filtros 113 × 24 na linha do título do bloco Filtros
+
+Etapa só visual. Nada mudou em SQL, `.m`, regras de FAIA, FARC, `Agendado`,
+`SOLN` e ciclo 24-24, medidas, relações, filtros, ações ou dados. Nenhuma
+tabela foi atualizada. A organização das páginas FAIA e FARC da §85 foi
+mantida.
+
+### 87.1. O que mudou
+
+- **Mesmo tamanho nos quatro painéis.** O componente compartilhado
+  `COI/Botão Limpar filtro` (`134:993`) foi reduzido no Figma para **113 × 24**
+  (largura fixa, conteúdo centralizado, padding 4/9, espaço 5, ícone 12 × 12,
+  DIN Medium 12 com altura de linha 14, raio 12, borda 1 px `#DCDCDC`), para
+  caber dentro do bloco Filtros da Virtual TI e da Decision. Virtual TI,
+  Decision, Protect4 e COI usam a mesma instância, sem ajuste local.
+- **Protect4.** As pílulas da §86 (x 724, y 140, 119 × 31) já ficavam dentro do
+  cartão Filtros; com o novo tamanho foram alinhadas à linha do título
+  "Filtros", no canto direito: x 730, y 138, 113 × 24, nas páginas FAIA e FARC.
+- **Filtros intocados**: caixa azul Período / Ciclo de apuração, Severidade,
+  Tipo e Atende / Não Atende com a mesma posição e tamanho; menu superior e
+  documentação também sem mudança.
+- Figma: pílulas `135:497` (FAIA) e `135:503` (FARC) redimensionadas e
+  reposicionadas. PNG 4x (5120×2880) nos fundos de FAIA e FARC e em
+  `Painéis\Protect4\Assets\Layouts\`.
+- Power BI: os dois botões transparentes Limpar filtros foram para x 730,
+  y 138, 113 × 24, com a mesma ação (limpar todas as segmentações).
+
+### 87.2. Verificação
+
+Fotografia do modelo comparada com a do PBIX da §86
+(`painel-protect4-atualizado-2026-12-09-v3.pbix`): **61 de 61 itens iguais**,
+no projeto de trabalho e no PBIX novo reaberto. Telas FAIA e FARC conferidas:
+pílula dentro do cartão Filtros, sem sobreposição nem corte; ciclo 24/10/2026 a
+23/11/2026, 223 analisados, 2 excedidos no FAIA e 2 no FARC. As telas do PBIX
+reaberto são iguais às do projeto (só 1 coluna de pixel na barra de rolagem da
+tabela do FARC).
+
+Limitação: os botões não foram clicados (ver §86); ação conferida na
+configuração.
+
+### 87.3. Arquivos
+
+- Repositório: só este histórico.
+- PBIX novo (não versionado):
+  `C:\Users\X04758606161\Documents\FAIA FARC\Painéis\Protect4\painel-protect4-atualizado-2026-12-09-v4.pbix`.
+  Os PBIX anteriores não foram alterados.
+- Cópias antes desta etapa: `paineis-backup-2026-12-09d\pbip-antes\Protect4\`
+  e `paineis-backup-2026-12-09d\layouts-antes\Protect4\`.
+- Nada publicado no Power BI Service nem trocado no SharePoint.
