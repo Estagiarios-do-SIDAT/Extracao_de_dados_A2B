@@ -25469,3 +25469,94 @@ Arquivos: as três consultas, `powerbi/consulta_faia_farc_power_bi.m`
 (gerado), `docs/faia-calculation.md` (seção 2), `docs/farc-calculation.md`,
 `powerbi/powerbi-query.md`, `powerbi/documentacao-powerbi-a2b.html`,
 `README.md`, `support/consulta_logs_chamados_listados.sql` e `tools/*.ps1`.
+
+## 84. 2026-12-09 — Padrão visual dos painéis (COI + Decision) e atualização do Power BI
+
+Sem mudança de regra: SQL, `.m` e regras de FAIA, FARC, `Agendado`, `SOLN` e
+ciclo 24-24 continuam as de `6c5ece2` (§83). O nome visível continua
+**Protect4**; identificadores técnicos `A2B` (grupo `Fornecedores - A2B`,
+categorias `A2B.*`, nomes de arquivos) não mudaram. Esta etapa só corrigiu o
+visual e atualizou os dados do painel.
+
+### 84.1. Padrão visual adotado
+
+O layout de 2026-12-08 ficou parecido demais com o painel antigo da A2B. Os
+painéis Protect4, Decision, Virtual TI e COI passaram a ser uma família visual
+única, sem exigir a mesma estrutura funcional:
+
+- **página inicial = referência COI (Início)**: identidade TCU no topo à
+  esquerda, cartão `Última atualização` no topo à direita (200×64, raio 15),
+  título DIN Bold 44 e subtítulo DIN Medium 16 centralizados, cartões de
+  navegação do COI (336×160, espaçamento 15, centrados) — três, um por página
+  (`FAIA`, `FARC`, `Documentação`) — e rodapé com `Unidade gestora: SIDAT` e
+  `Fonte de dados: bdados-14r;mdb`;
+- **demais páginas = referência Decision (anterior a 2026-12-08), aproximada
+  da identidade COI**: menu superior em pílulas de altura 32 com larguras
+  numéricas fixas (Início 80, FAIA 64, FARC 66, Documentação 112; ativo e
+  inativo com a mesma largura e conteúdo centralizado — o tamanho automático
+  causava 2 px de diferença entre ativo e inativo), título DIN Bold 30,
+  subtítulo DIN Medium 13, cartões `Filtros` (644×126), `Visão geral`
+  (569×126, dois indicadores) e tabela (1226×437), raio 15, borda `#DCDCDC`,
+  margens de 42;
+- **filtro de período padronizado nos três painéis**: caixa azul `Período`
+  (`#E7F1F9`, rótulo `#1E2377`, raio 10). Na Protect4 a caixa envolve o
+  `Ciclo de apuração` (24 a 23); nas outras, `Data inicial` e `Data final`.
+  Campos, ciclos e interações não mudaram.
+
+### 84.2. Figma (arquivo `vwvcSDSdcyjKSAKTcREl2w`, página Protect4)
+
+Quadros refeitos com instâncias dos componentes do COI e dimensões numéricas
+explícitas: `Tela inicial` (`2:246`), `FAIA` (`2:196`), `FARC` (`2:185`),
+`Documentação` (`2:180`). O conteúdo anterior foi movido, sem apagar, para o
+quadro "Legado — layout anterior a 2026-12-09 (não exportar)". A página COI do
+Figma, o Power BI, os PNGs e o repositório do COI não foram alterados.
+
+Exportação PNG 4x (5120×2880) com só os elementos estáticos; substituídos em
+`Painéis\Protect4\Assets\Layouts\`. Cópias anteriores em
+`paineis-backup-2026-12-09\layouts-antes\Protect4\` (fora do repositório).
+
+### 84.3. Power BI
+
+- Fundos das quatro páginas trocados pelos PNGs novos, com Ajuste de imagem
+  **Alongar** (`Fit`) e Transparência **0%**.
+- Os navegadores de página nativos saíram; a navegação passou a ser feita por
+  botões transparentes (ação `Navegação de página`) sobre os cartões e as
+  pílulas do PNG, como no COI (12 botões, todos com página de destino
+  existente). Segmentação do ciclo dentro da caixa azul; `Severidade`, `Tipo`
+  e `Atende / Não Atende` alinhados à grade do cartão `Filtros`; KPIs,
+  `Limpar filtros`, tabela e HTML da documentação reposicionados, com os
+  mesmos campos, filtros e interações.
+- Atualização completa via XMLA no Power BI Desktop (190 s), sem erro de carga,
+  relação ou medida. A janela `Native Database Query` não apareceu (consulta já
+  aprovada no arquivo), então nada foi aprovado nem cancelado. A leitura dos
+  feriados no SharePoint funcionou (a consulta falha sem ela).
+
+### 84.4. Validação
+
+Mesmo `SqlTexto` do `.m` versionado executado no SQL Server
+(`bdados-14r`/`mdb`, só leitura, 35 feriados de `docs/feriados.txt`) e
+comparado célula a célula com a tabela `Consulta` exportada do modelo por DAX
+(chave `SDM`):
+
+| Item | Resultado |
+|---|---|
+| Linhas | 2538 no Power BI = 2538 no SQL Server, 12 ciclos (24/11/2025 a 23/11/2026) |
+| Colunas comparadas | 35 (+ `Ciclo` e `Ordem Ciclo`, calculadas no M) |
+| Diferenças | só em `Resumo`: 16 células com diferença apenas de maiúsculas ("massivo" × "Massivo"; o dicionário de texto do Power BI não diferencia maiúsculas) e 2 com tabulação no fim do texto (1658944, 1745789). Nenhuma diferença de tempo, meta ou indicador |
+| 1745737 | FAIA 0:01:59 `Atende`, FARC 0:21:03 `Atende`, indicadores 0 (igual à §83) |
+| 1727378 | FAIA 0:01:03 `Atende`, FARC 2:19:12 `Atende`, indicadores 0 (igual à §83) |
+| Último ciclo (24/10 a 23/11/2026) | 223 chamados; 2 excedidos no FAIA e 2 no FARC |
+| `Atualizacao` | 09/12/2026 13:34:49 |
+| `Documentacao` | 1 linha, HTML vigente (Protect4, `Agendado`) |
+
+O PBIX reaberto mostrou os mesmos números (2538 linhas, mesma última
+atualização, documentação carregada) e as quatro páginas com o layout novo.
+
+### 84.5. Arquivos gerados (não versionados)
+
+- PBIX: `C:\Users\X04758606161\Documents\FAIA FARC\Painéis\Protect4\painel-protect4-atualizado-2026-12-09.pbix`;
+- PBIP de trabalho: `pbix-trabalho-2026-12-08\Protect4\pbip\painel-protect4.pbip`;
+- cópia do PBIP antes da etapa: `paineis-backup-2026-12-09\pbip-antes\Protect4\`.
+
+Nenhuma publicação no Power BI Service e nenhuma troca das versões do
+SharePoint.
