@@ -25739,3 +25739,176 @@ configuração.
 - Cópias antes desta etapa: `paineis-backup-2026-12-09d\pbip-antes\Protect4\`
   e `paineis-backup-2026-12-09d\layouts-antes\Protect4\`.
 - Nada publicado no Power BI Service nem trocado no SharePoint.
+
+## 88. 2026-12-10 — Auditoria de regressão das dez rodadas e colunas informativas de agendamento
+
+Auditoria só leitura das rodadas de 07/12 a 09/12 contra a linha de base
+`4ae184f`, e inclusão de duas colunas informativas de agendamento, no mesmo
+critério adotado para a Virtual TI. Regras de FAIA, FARC, `Agendado`, `SOLN`
+e ciclo 24-24 inalteradas. Sem commit nesta etapa.
+
+### 88.1. Auditoria
+
+Mesma janela, mesmos parâmetros (`@PBI_HojeBrasil` = 09/12/2026, 12 e 120
+ciclos) e mesmo calendário, comparação por SDM e coluna:
+
+| Comparação | 12 ciclos (2538) | Histórico (15680) |
+|---|---|---|
+| `4ae184f` → `f400bdd` (SOLN com evidência, §81 e §82) | 2 chamados com `Tempo de Atendimento` menor (1745737 23:30:37 → 0:21:03 e Atende; 1727378 23:43:22 → 2:19:12) | 7 chamados menores (−114:14:22), 2 passam a Atende; 1639465 10:12:37 → 0:23:01 |
+| `f400bdd` → `ab97410` (Agendado fora do FAIA, §83) | 2 chamados com `Tempo Primeiro Atendimento` menor (−15:37:20), 1 passa a Atende | 44 chamados menores, 33 passam a Atende |
+| `ab97410` → esta etapa | 0 diferenças nas colunas existentes; 2 colunas novas | 0 diferenças nas colunas existentes; 2 colunas novas |
+
+Nenhum valor aumentou. O FAIA não mudou na correção do FARC, e o FARC não
+mudou na correção do FAIA. Todas as mudanças de dados foram pedidas. Regressão
+funcional encontrada: a página ativa salva na rodada de 09/12 passou a ser a
+FARC; voltou a ser o Início nesta etapa.
+
+### 88.2. Colunas novas
+
+| Coluna | `Sim` quando |
+|---|---|
+| `Agendamento na posse da Protect4` | houve ao menos uma transição com destino "Agendado" gravada com o chamado na posse da Protect4 (entrada antes, no segundo estrito, sem saída entre a entrada e a transição) |
+| `Transferido à Protect4 em Agendado` | houve ao menos uma entrada vinda de outro grupo com o chamado em "Agendado" (status em vigor antes da transferência, ordem `system_time` e `act_log.id`, ou transição para "Agendado" no mesmo segundo da transferência) |
+
+Os blocos ficaram assim:
+
+- painel: bloco [R.0] em `consulta_faia_farc_painel.sql`;
+- consulta de FAIA: bloco [8.3] em `consulta_faia_a2b_protect4.sql`;
+- consulta de FARC: bloco [8D] em `consulta_farc_a2b_protect4.sql`.
+
+Grupo identificado por `A2B` no nome, como no motor do FARC. As colunas entram
+no fim por `LEFT JOIN` de uma linha por chamado. Resultados:
+
+- 12 ciclos: 1176 `Sim` na primeira coluna e 4 na segunda (1538552, 1697412,
+  1705003, 1733321);
+- histórico: 6334 e 24.
+
+Só no 1697412 a entrada em "Agendado" foi antes da captura, e esse trecho já
+é descontado desde a §83 (3:37:20 → 0:00:00). O motor não precisou de
+correção.
+
+As consultas de referência de FAIA e FARC (janela 24/03–23/04/2026, 234
+linhas cada) foram executadas antes e depois: 0 diferenças nas demais colunas,
+e as colunas novas são iguais às do painel nos 234 chamados.
+
+### 88.3. Power BI
+
+PBIP de trabalho:
+
+- duas colunas texto no modelo;
+- partição `Consulta` com o `.m` regenerado por `tools/gerar_powerbi_m.ps1`;
+- `Documentacao` com o HTML novo;
+- tabelas das páginas FAIA e FARC com as duas colunas depois de
+  `Indicador Reabertura`;
+- página ativa Início.
+
+Atualização completa via XMLA. O diálogo de consulta nativa mostrou SQL
+idêntico ao `consulta_faia_farc_painel.sql` (fonte `bdados-14r;mdb`) e só
+então foi aprovado.
+
+Contra o v4:
+
+- 2538 linhas, mesmas chaves;
+- única célula diferente: `Quantidade de Logs` do 1745812 (34 → 35), por um
+  registro novo no SDM depois de 09/12; a versão de base dá 35 hoje;
+- colunas novas iguais ao SQL;
+- medidas e relações iguais.
+
+Tela:
+
+- abre no Início;
+- ciclo 24/10–23/11/2026, 223 analisados, 2 excedidos no FAIA e 2 no FARC
+  (como no v4);
+- 1745737 com 0:21:03 e Atende;
+- cabeçalhos novos numa linha nas duas tabelas.
+
+PBIX salvo e reaberto: 61 de 61 itens iguais ao modelo atualizado.
+
+### 88.4. Arquivos
+
+- Repositório: `queries/consulta_faia_farc_painel.sql`,
+  `queries/consulta_faia_a2b_protect4.sql`,
+  `queries/consulta_farc_a2b_protect4.sql`,
+  `powerbi/consulta_faia_farc_power_bi.m`, `docs/faia-calculation.md`,
+  `powerbi/powerbi-query.md`, `powerbi/documentacao-powerbi-a2b.html`,
+  `README.md`, este histórico.
+- PBIX novo (não versionado):
+  `C:\Users\X04758606161\Documents\FAIA FARC\Painéis\Protect4\painel-protect4-atualizado-2026-12-10-v5.pbix`.
+  Os PBIX anteriores não foram alterados.
+- Cópias antes desta etapa: `paineis-backup-2026-12-10\`.
+- A pasta `Extracao_de_dados_Protect4` (cópia criada pelo usuário) não foi
+  tocada.
+- Sem commit nem push; nada publicado no Power BI Service nem trocado no
+  SharePoint.
+
+## 89. 2026-12-10 (complementar) — remoção das colunas informativas de agendamento
+
+### 89.1. Pedido
+
+Remover da Protect4 as duas colunas informativas criadas na §88
+(`Agendamento na posse da Protect4` e `Transferido à Protect4 em Agendado`):
+consultas, Power Query, modelo, visuais e documentação vigente, sem desfazer
+as correções funcionais de `Agendado` (§83) e sem mexer em FAIA, FARC, tempos,
+metas, fatores, ciclos, posse/reposse, calendário, feriados e `SOLN`.
+
+### 89.2. O que foi feito
+
+Os blocos [R.0] (painel), [8.3] (FAIA) e [8D] (FARC), com as tabelas
+`#AgInfo*_P4`, as duas colunas e o `LEFT JOIN`, eram exclusivamente
+informativos. As tabelas do desconto do `Agendado` no FAIA não fazem parte
+desses blocos e ficaram intactas. As três consultas, o `.m`, `README.md`,
+`docs/faia-calculation.md`, `powerbi/powerbi-query.md` e o HTML voltaram
+exatamente ao conteúdo do commit `ab97410` (o diff da §88 nesses arquivos era
+só o acréscimo das colunas), com a mesma terminação de linha de cada arquivo.
+O `.m` é idêntico ao gerado por `tools/gerar_powerbi_m.ps1`. Este histórico
+mantém a §88 e recebe esta seção.
+
+### 89.3. Conferência
+
+Mesma janela (`@PBI_HojeBrasil` 09/12/2026, 12 e 120 ciclos), parâmetros e
+calendário: 2538 e 15680 linhas, **0 células diferentes** nas colunas
+restantes contra a §88 (só as duas colunas saíram) e 0 contra o `ab97410`.
+
+Pergunta da rodada sobre a espera após reentrada: a `Data Captura` é a primeira
+ida para `Em andamento` depois da primeira entrada na Protect4 e o Tempo
+Primeiro Atendimento termina nela. Nos dados reais, 1.193 de 1.193 chamados
+com reentrada em `Aguarda atendimento` depois da captura mantêm a primeira
+captura (ex.: 1225173, TPA 0:41:05 = entrada → 1ª captura, sem os 216 s da
+reentrada). No FARC, `Aguarda atendimento` pausa o relógio ativo.
+
+### 89.4. Power BI
+
+PBIP: `Consulta.tmdl` (sem as duas colunas e com a partição do `.m`),
+`Documentacao.tmdl` e as tabelas das páginas FAIA e FARC voltaram ao conteúdo
+de antes da §88; `pages.json` mantido (abre no Início). Atualização completa
+via XMLA; não houve diálogo de consulta nativa porque o texto é idêntico ao do
+v4, já aprovado. Contra o v5: 2538 linhas, 37 colunas, 0 células diferentes;
+contra o v4: 1 célula (1745812, `Quantidade de Logs` 34 → 35, registro novo no
+`act_log`, já presente no v5); consulta, documentação, medidas e relações
+iguais ao v4. PBIX salvo e reaberto: 61 de 61 itens iguais; abre no Início.
+
+### 89.5. Arquivos
+
+- Repositório: os arquivos da §88 voltaram ao `ab97410`; só este histórico
+  fica alterado.
+- PBIX novo (não versionado):
+  `C:\Users\X04758606161\Documents\FAIA FARC\Painéis\Protect4\painel-protect4-atualizado-2026-12-10-v6.pbix`.
+- Cópias antes desta etapa: `paineis-backup-2026-12-10b\` (o
+  `paineis-backup-2026-12-10\` não foi alterado).
+- Sem commit nem push; nada publicado no Power BI Service nem trocado no
+  SharePoint.
+
+## 90. 2026-12-11 — Aprovação e versionamento
+
+O usuário aprovou os resultados da rodada complementar (§89): as duas colunas
+informativas de agendamento permanecem removidas da Protect4, com todas as
+regras de cálculo validadas preservadas. Também confirmou, para a Virtual TI,
+a convenção das colunas informativas (agendamento no mesmo segundo da
+transferência pertence ao grupo de destino; "transferido em Agendado" exige
+`Agendado` num segundo anterior), que não se aplica à Protect4.
+
+Painel definitivo:
+`C:\Users\X04758606161\Documents\FAIA FARC\Painéis\Protect4\painel-protect4-atualizado-2026-12-10-v6.pbix`.
+Relatórios e CSVs das auditorias de 2026-12-10, fora do Git e do SharePoint:
+`C:\Users\X04758606161\Documents\FAIA FARC\Documentos e Relatórios\Auditorias\2026-12-10\`.
+Nenhum cálculo foi alterado nesta etapa; COI intacto.
