@@ -25912,3 +25912,35 @@ Painel definitivo:
 Relatórios e CSVs das auditorias de 2026-12-10, fora do Git e do SharePoint:
 `C:\Users\X04758606161\Documents\FAIA FARC\Documentos e Relatórios\Auditorias\2026-12-10\`.
 Nenhum cálculo foi alterado nesta etapa; COI intacto.
+
+## 91. 2026-12-11 — Etapa 1: botão Limpar filtros com ícone de funil com X
+
+- **Figma** (arquivo original, sem arquivo paralelo): o componente
+  `COI/Botão Limpar filtro` (`134:993`) virou o conjunto de variantes
+  `Botão Limpar filtro` (`151:1119`): **Estilo=Com texto** (`134:993`, pílula
+  113 × 24 com o texto, usada só no COI) e **Estilo=Circular** (`151:1113`,
+  24 × 24, raio 12, fundo branco, borda `#DCDCDC` de 1 px, só o ícone, sem texto
+  visível), usada nos painéis Decision, Virtual TI, A2B e Protect4. O ícone de
+  borracha foi trocado por um **funil com X** 12 × 12, traço `#3A3A3A` (desenho do
+  ícone *filter-x* da biblioteca aberta Lucide, licença ISC).
+- **Fundos**: as páginas com o botão foram exportadas de novo do Figma em 4x
+  (5120 × 2880) para `Painéis\<painel>\Assets\Layouts\` e para o PBIP. A
+  diferença de pixels em relação ao fundo anterior ficou restrita à área do
+  botão em todas as páginas (nenhuma outra parte do layout mudou).
+- **Regras, consultas, medidas e filtros não mudaram.** Nada foi publicado no
+  Power BI Service nem trocado no SharePoint. PBIX/PBIP continuam fora do Git.
+- Cópias anteriores a esta etapa (fundos, recursos do PBIP e `visual.json` dos
+  botões): `paineis-backup-2026-12-11\etapa1-botao\`. Os PBIX anteriores não
+  foram alterados.
+- **Power BI** (páginas FAIA e FARC do painel da A2B, arquivo ainda chamado
+  `painel-protect4`): os dois botões transparentes "Limpar todas as
+  segmentações" passaram de x 730, y 138, 113 × 24 para **x 819, y 138,
+  24 × 24** (borda direita mantida em 843), cantos arredondados 12. Ação sem
+  mudança.
+- **Validação**: área clicável lida por UI Automation (x 952, y 302, 22 × 22 com
+  zoom de 90%) coincide com o círculo desenhado nas duas páginas. No PBIX salvo,
+  conferidos os fundos novos e os dois botões 24 × 24; em relação à v6 mudaram
+  só os fundos FAIA/FARC e os dois `visual.json` dos botões.
+- Novo PBIX: `Painéis\Protect4\painel-protect4-atualizado-2026-12-11-v7.pbix`
+  (painel da A2B, Contrato 34/2020; a reorganização do nome e do cabeçalho é
+  etapa separada).
