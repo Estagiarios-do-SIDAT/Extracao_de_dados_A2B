@@ -27,6 +27,15 @@
     Assim a consulta de referencia e a do Power BI saem do mesmo arquivo e so o
     periodo muda. Sem esses marcadores, o SQL-fonte entra inteiro.
 
+    Atualizacao incremental: se o bloco do Power BI usar @RangeStart, o .m
+    passa os parametros RangeStart e RangeEnd do Power BI (DateTime, horario
+    de Brasilia, intervalo semiaberto) ao SQL como @RangeStart e @RangeEnd, e
+    filtra de novo o resultado pela coluna declarada no bloco do Power BI na
+    linha "-- COLUNA DA PARTICAO: <nome da coluna>" (obrigatoria nesse caso).
+    O filtro do SQL e o que reduz a carga; o do M garante que nenhuma linha
+    caia em duas particoes. O relatorio precisa ter os parametros RangeStart e
+    RangeEnd (Gerenciar Parametros, tipo Data/Hora) antes de colar o .m.
+
     Estrutura: a leitura do SharePoint e o SQL ficam num UNICO passo ("Fonte").
     A primeira versao tinha um passo por etapa, e o firewall de privacidade do
     Power Query (Formula.Firewall) recusava a combinacao do SharePoint com o
@@ -86,6 +95,40 @@ if ($blocoPbi.Success) {
     $sql = $sql.Replace($blocoRef.Value, '').Replace($blocoPbi.Value, $pbi)
 }
 
+# Atualizacao incremental (ver .DESCRIPTION).
+$incremental = $sql.Contains('@RangeStart')
+if ($incremental) {
+    if (-not $blocoPbi.Success -or -not $blocoPbi.Value.Contains('@RangeStart') -or -not $blocoPbi.Value.Contains('@RangeEnd')) {
+        throw "@RangeStart/@RangeEnd fora do bloco PERIODO POWER BI, ou um sem o outro: $caminho"
+    }
+    $colPart = [regex]::Match($blocoPbi.Value, '(?m)^-- COLUNA DA PARTICAO: (.+?)\s*$')
+    if (-not $colPart.Success) { throw "Bloco PERIODO POWER BI com @RangeStart e sem a linha '-- COLUNA DA PARTICAO: <coluna>': $caminho" }
+    $colunaParticao = $colPart.Groups[1].Value.Replace('"', '""')
+    $parametrosSql = '[Feriados = FeriadosJson, RangeStart = ParticaoInicio, RangeEnd = ParticaoFim]'
+    $passoConsulta = @"
+            // ---- Particao (atualizacao incremental) --------------------------
+            // RangeStart e RangeEnd sao os parametros do Power BI (DateTime,
+            // horario de Brasilia). O Power BI troca os valores a cada particao;
+            // no Desktop, valem os valores dos parametros.
+            ParticaoInicio = RangeStart,
+            ParticaoFim = RangeEnd,
+            Consulta = Value.NativeQuery(Sql.Database("bdados-14r", "mdb"), SqlTexto, $parametrosSql, [EnableFolding = false]),
+            // O SQL ja filtra pela particao; este filtro, semiaberto e na mesma
+            // coluna (data ou data/hora), garante que nenhuma linha fique em duas
+            // particoes.
+            Resultado = Table.SelectRows(Consulta, each DateTime.From([#"$colunaParticao"]) >= ParticaoInicio and DateTime.From([#"$colunaParticao"]) < ParticaoFim)
+"@
+    $avisoIncremental = "`n" + @"
+//
+// Atualizacao incremental: este .m usa os parametros RangeStart e RangeEnd
+// (Gerenciar Parametros > Novo, tipo Data/Hora). Crie os dois ANTES de colar.
+// Coluna da particao: $($colPart.Groups[1].Value).
+"@
+} else {
+    $passoConsulta = '            Resultado = Value.NativeQuery(Sql.Database("bdados-14r", "mdb"), SqlTexto, [Feriados = FeriadosJson], [EnableFolding = false])'
+    $avisoIncremental = ''
+}
+
 # Literal M: aspas duplas viram "" e "#(" vira "#(#)(" (inicio de escape no M).
 $literal = $sql.Replace('"', '""').Replace('#(', '#(#)(')
 
@@ -112,7 +155,7 @@ $m = @"
 //
 // Privacidade: SharePoint e SQL Server como Organizacional. Tudo fica num
 // unico passo (Fonte) para o firewall de privacidade avaliar as duas fontes na
-// mesma particao; nao separe os passos, senao volta o erro Formula.Firewall.
+// mesma particao; nao separe os passos, senao volta o erro Formula.Firewall.$avisoIncremental
 // =============================================================================
 let
     // ============================================================================
@@ -286,7 +329,7 @@ let
 
             // ---- Consulta SQL ($fonteRel) ----------------------------
             SqlTexto = "$literal",
-            Resultado = Value.NativeQuery(Sql.Database("bdados-14r", "mdb"), SqlTexto, [Feriados = FeriadosJson], [EnableFolding = false])
+$passoConsulta
         in
             Resultado
 in
