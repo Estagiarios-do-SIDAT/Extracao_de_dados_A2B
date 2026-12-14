@@ -25984,3 +25984,60 @@ Nenhum cálculo foi alterado nesta etapa; COI intacto.
 - Novo PBIX: `Painéis\Protect4\painel-protect4-atualizado-2026-12-11-v7.pbix`
   (painel da A2B, Contrato 34/2020; a reorganização do nome e do cabeçalho é
   etapa separada).
+
+## 92. 2026-12-11 — histórico congelado do Contrato 34/2020 e reorganização do painel como A2B
+
+### Regra
+
+- Separação entre contratos pela **abertura original** (`call_req.open_date`), em horário de Brasília:
+  - aberto até 24/11/2026 23:59:59 → A2B (Contrato n° 34/2020), mesmo que encerrado depois;
+  - aberto a partir de 25/11/2026 00:00 → Protect4 (Contrato n° 44/2026).
+- Painel A2B congelado em `[25/11/2025 00:00, 25/11/2026 00:00)`:
+  - 25/11/2026 é o limite de pertencimento ao contrato;
+  - 25/11/2025 é só o recorte de exibição de um ano, não o início da vigência.
+- Sem data corrente nem quantidade de ciclos: nenhuma atualização desloca a janela.
+
+### Alterações (locais, sem commit, aguardando revisão)
+
+- `queries/consulta_faia_farc_painel.sql` — mudança restrita aos predicados temporais:
+  - saem `@PBI_QuantidadeCiclos`, `SYSUTCDATETIME` e o cálculo do ciclo atual;
+  - entram `@PBI_InicioBrasil = '2025-11-25'` e `@PBI_FimBrasilExclusivo = '2026-11-25'`;
+  - `#PBI_CRPeriodo` passa a exigir também `open_date` dentro da janela;
+  - `#PBI_LogEscopo` só lê eventos anteriores ao corte.
+  - `.m` regerado; `verificar_feriados.ps1` sem divergências.
+  - Fórmulas de FAIA/FARC, motores, calendário e escopo de grupo intactos.
+- Modelo do painel (PBIP de trabalho `pbix-trabalho-2026-12-11\A2B\pbip`):
+  - coluna `Ciclo`: rótulo 24–23 recortado à janela, com a marca `(parcial)` nas pontas;
+  - medida `Mostrar Ciclo Tabela`: o ciclo padrão é o rótulo do fechamento mais recente;
+  - fundos novos do Figma (cabeçalho "CONTRATO n° 34/2020 SEGEDAM" em cinza, subtítulo A2B, título "Painel de FAIA e FARC da A2B");
+  - documentação HTML embutida atualizada.
+- Documentação: `README.md`, `powerbi/powerbi-query.md` (seção 5 reescrita; seções 11, 12 e 13), `powerbi/documentacao-powerbi-a2b.html`, tabelas de comparação em `docs/faia-calculation.md` e `docs/farc-calculation.md`.
+- Novo PBIX: `Painéis\A2B\painel-a2b-congelado-2026-12-11-v8.pbix`. A pasta `Painéis\Protect4` e os PBIX anteriores não foram tocados.
+
+### Conferência
+
+- Consulta do painel antes x depois: 2.538 → 2.440 linhas, mesmas 35 colunas.
+  - Saem 106 chamados abertos antes de 25/11/2025 e 3 fechados em 24/11/2025.
+  - Entram 11 fechados em 24/11/2026.
+  - Nos 2.429 em comum, a única diferença é a `Quantidade de Logs` do 1745812: um ATTACHTDOC posterior ao corte deixou de contar.
+  - FAIA total 6,11 → 5,88; FARC total 42,34 → 37,67.
+- Modelo atualizado no Power BI Desktop. A consulta nativa só foi aprovada depois de conferida: o texto era idêntico ao do repositório.
+  - 2.440 linhas = 2.440 SDMs.
+  - 13 ciclos, de `25/11/2025 a 23/12/2025 (parcial)` a `24/11/2026 a 24/11/2026 (parcial)`; nenhum posterior.
+  - Totais iguais aos do SQL.
+  - O seletor das páginas FAIA e FARC abre com a seleção salva `24/10/2026 a 23/11/2026`.
+
+### Ciclo "23 a 24"
+
+- A convenção informada pelo usuário não forma sequência mensal sem sobreposição. A distribuição 24–23 foi mantida provisoriamente.
+- Tabela com três ciclos em `powerbi/powerbi-query.md`, seção 5.
+- Ponto a confirmar: o dia de início do ciclo e se o dia final é inclusivo.
+- Observação, sem efeito no painel: a janela congelada coincide com doze ciclos 25–24.
+
+### Limitações
+
+- O retrato de 24/11/2026 não é reconstruído a partir do histórico. Um chamado reaberto depois do corte perde a data de fechamento e sai do painel.
+  - Caso conhecido: 1693493 (CL em 22/04/2026; hoje CQ, sem `close_date`, fora do grupo; não se sabe quando foi reaberto).
+- 32 chamados do grupo foram abertos antes do corte e encerrados depois. Ficam fora dos dois painéis.
+- 72 chamados abertos antes do corte continuam abertos.
+- Diagnósticos (fora do Git): `Documentos e Relatórios\Auditorias\2026-12-11\`.

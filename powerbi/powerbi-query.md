@@ -54,7 +54,7 @@ queries/consulta_faia_a2b_protect4.sql
 queries/consulta_farc_a2b_protect4.sql
 ```
 
-Elas têm **parametrização própria de período** (`@InicioBrasil` / `@FimBrasil`, digitados no arquivo) e **não** usam a regra de 12 ciclos: essa regra é exclusiva da consulta consolidada do Power BI.
+Elas têm **parametrização própria de período** (`@InicioBrasil` / `@FimBrasil`, digitados no arquivo) e **não** usam o histórico congelado: ele é exclusivo da consulta consolidada do Power BI.
 
 Elas não foram substituídas. Quando houver dúvida sobre **como** um número é calculado, a resposta está nelas — e nos documentos [faia-calculation.md](faia-calculation.md) e [farc-calculation.md](farc-calculation.md).
 
@@ -133,42 +133,42 @@ Ao relatar um problema, informe sempre: **cliente** (Power BI ou SSMS), **banco 
 
 ## 5. Período da consulta
 
-O período é **automático**. Não há data para editar a cada mês. **Esta seção vale para a consulta do Power BI** (`powerbi/consulta_faia_farc_power_bi.m`, que executa `queries/consulta_faia_farc_painel.sql`); as consultas individuais têm período próprio, digitado no arquivo — ver [seção 2](#2-consultas-de-referência).
-
-- No relatório Power BI, a consulta consolidada apresenta os **12 ciclos mais recentes** da Protect4 — cerca de um ano.
-- Cada ciclo compreende o período iniciado às **00:00:00 do dia 24** e encerrado ao **final do dia 23 do mês seguinte**.
-- O ciclo **em andamento não entra** — só entram ciclos já fechados.
-- A quantidade de ciclos é controlada por um único número, `@PBI_QuantidadeCiclos`, que é a **primeira instrução** do SQL. O padrão é `12`.
-- As datas são interpretadas no **horário do Brasil (GMT-3)**. O SDM grava em UTC; a consulta faz a conversão.
-- Na consulta, essa regra é implementada como intervalo **fechado no início e aberto no fim** — `>= dia 24` e `< dia 24 do mês seguinte` —, o que evita perder registros com frações de segundo no encerramento do dia 23. A janela inteira termina, exclusiva, às 00:00 do dia 24 do ciclo em andamento.
-
-**Exemplo, atualizando em 18/09/2026** (antes do dia 24, então o ciclo em andamento começou em 24/08):
+O período é **fixo** (histórico congelado desde 2026-12-11). **Esta seção vale para a consulta do Power BI** (`powerbi/consulta_faia_farc_power_bi.m`, que executa `queries/consulta_faia_farc_painel.sql`); as consultas individuais têm período próprio, digitado no arquivo — ver [seção 2](#2-consultas-de-referência).
 
 ```text
-janela = 24/08/2025 00:00  até  24/08/2026 00:00 (exclusivo)
-ciclos = 24/08/2025–23/09/2025  …  24/07/2026–23/08/2026   (12 ciclos)
-ciclo em andamento, EXCLUÍDO:    24/08/2026–23/09/2026
+janela = [25/11/2025 00:00:00, 25/11/2026 00:00:00)   horário de Brasília (GMT-3)
+       = 25/11/2025 a 24/11/2026, inclusive
 ```
 
-No dia 24 a janela avança um ciclo inteiro, sozinha.
+- A janela é declarada no SQL com duas datas fixas (`@PBI_InicioBrasil` e `@PBI_FimBrasilExclusivo`). A consulta **não usa a data corrente** (`SYSUTCDATETIME`, `GETDATE`) nem quantidade de ciclos: atualizar o painel nunca desloca a janela.
+- **Fim, 25/11/2026 00:00, exclusivo:** limite de pertencimento ao Contrato n° 34/2020 pela **abertura original** do chamado. Aberto às 23:59:59 de 24/11/2026 é da A2B; aberto a partir de 00:00 de 25/11/2026 é da Protect4 (Contrato n° 44/2026, repositório `Extracao_de_dados_Protect4`).
+- **Início, 25/11/2025:** recorte de exibição de um ano, **não** o início da vigência do contrato. Chamado aberto antes dele continua sendo do Contrato n° 34/2020, mas fica fora deste painel; nunca é atribuído à Protect4.
+- **Filtro:** entram os chamados com **abertura** (`open_date`) **e fechamento** (`close_date`) dentro da janela.
+- **Encerrado depois do corte:** o chamado aberto até 24/11/2026 e encerrado depois continua sendo da A2B, mas o encerramento posterior fica fora do histórico congelado; o chamado não aparece aqui nem na Protect4. Esses casos ficam em diagnóstico separado (fora do Git).
+- **Eventos depois do corte:** o histórico de eventos (`act_log`) é lido só até 24/11/2026 23:59:59. Nenhuma parcela de tempo, movimentação ou encerramento posterior entra nos indicadores.
+- As datas são interpretadas no **horário do Brasil (GMT-3)**. O SDM grava em UTC; a consulta faz a conversão.
 
-**O filtro usa a data de fechamento do chamado** (`close_date`). Ou seja: entra no resultado todo chamado que **fechou** dentro da janela dos ciclos carregados.
+**Ciclo de exibição.** A coluna `Ciclo` do modelo agrupa os chamados pela data de fechamento, do dia 24 ao dia 23 do mês seguinte, a distribuição em uso até 2026-12-10. Os ciclos das pontas são recortados à janela e marcados como parciais: `25/11/2025 a 23/12/2025 (parcial)` e `24/11/2026 a 24/11/2026 (parcial)`. O seletor não mostra nenhum ciclo posterior.
 
-**Mudar a quantidade de ciclos.** Troca-se só o número de `@PBI_QuantidadeCiclos` — o passo a passo no Power Query está na [seção 13](#13-manutenção-no-power-query):
+Em 2026-12-11 o usuário informou que o ciclo da A2B vai “do dia 23 ao dia 24”. Essa expressão, sozinha, não define uma sequência mensal sem sobreposição, então a distribuição vigente foi **mantida provisoriamente**.
 
-| Cobertura desejada | Linha do SQL |
-|---|---|
-| 6 ciclos | `DECLARE @PBI_QuantidadeCiclos int = 6;` |
-| 12 ciclos (padrão) | `DECLARE @PBI_QuantidadeCiclos int = 12;` |
-| 18 ciclos | `DECLARE @PBI_QuantidadeCiclos int = 18;` |
+Leituras comparadas em três ciclos consecutivos (início inclusivo, fim exclusivo):
 
-Voltar N meses a partir de um dia 24 cai sempre em outro dia 24, então a janela começa exatamente no início de um ciclo, qualquer que seja o número. Nenhuma regra de negócio depende dele. Antes de aumentar, confira se os feriados dos ciclos mais antigos estão cadastrados — ver [seção 10](#10-feriados-e-pontos-facultativos).
+| Leitura | Ciclo 1 | Ciclo 2 | Ciclo 3 | Situação |
+|---|---|---|---|---|
+| Implementação vigente (24 a 23) | [24/09/2026, 24/10/2026) | [24/10/2026, 24/11/2026) | [24/11/2026, 24/12/2026), recortado a [24/11/2026, 25/11/2026), **parcial** | sequência sem sobreposição; **mantida provisoriamente** |
+| “23 a 24”, ambos os dias inclusive | [23/09/2026, 25/10/2026) | [23/10/2026, 25/11/2026) | [23/11/2026, 25/12/2026) | os dias 23 e 24 de cada mês cairiam em dois ciclos: **não forma sequência mensal**; não aplicada |
+
+Não foi adotada por decisão unilateral nenhuma alternativa (23 a 22, 24 a 23 com outro corte, 25 a 24).
+**Ponto a confirmar pelo usuário:** qual é o dia de início do ciclo (23, 24 ou 25) e se o dia final é inclusivo.
+Observação, sem efeito no painel: a janela congelada [25/11/2025, 25/11/2026) coincide exatamente com doze ciclos 25 a 24, assim como o aniversário do contrato (vigência a partir de 25/11/2020).
 
 Um ponto importante:
 
-> O período **seleciona quais chamados entram**. Ele **não corta** os tempos calculados.
+> A janela **seleciona quais chamados entram**. Como todos foram abertos dentro dela, cada indicador percorre a linha do tempo do chamado da abertura até o encerramento, sem cortes.
 
-Se um chamado fechou dentro da janela mas foi aberto antes dela, o FAIA e o FARC dele são calculados sobre a vida inteira do chamado, e não só sobre o pedaço que caiu dentro do período.
+**Limitação do retrato em 24/11/2026.** O SDM guarda o estado atual do chamado. O painel não reconstrói o estado de 24/11/2026 a partir do histórico: um chamado encerrado até 24/11/2026 e reaberto depois perde a data de fechamento e sai do painel na atualização seguinte. Na conferência de 2026-12-11 havia um caso conhecido, o SDM 1693493 (encerrado em 22/04/2026, hoje com status CQ, fora do grupo e sem data de fechamento); não se sabe quando ele foi reaberto.
+
 
 ---
 
@@ -356,7 +356,7 @@ COUNT(*) deve ser igual a COUNT(DISTINCT SDM)
 
 Se os dois números forem diferentes, existe duplicidade e o resultado não deve ser usado.
 
-**2. Quantidade de linhas.** Compare o total com a atualização anterior. A janela só muda no dia 24, quando avança um ciclo inteiro; fora disso, o total deve ser estável. Uma variação grande merece investigação.
+**2. Quantidade de linhas.** Compare o total com a atualização anterior. Com a janela congelada o total deve ser estável: 2.440 linhas na conferência de 2026-12-11. Qualquer variação indica alteração posterior no SDM (por exemplo, uma reabertura) e merece investigação.
 
 **3. Datas.** `Data Abertura` deve ser sempre menor ou igual a `Data Captura`, que deve ser menor ou igual a `Data de Fechamento`. Chamados sem captura ficam com `Data Captura` vazia — isso é normal.
 
@@ -406,7 +406,8 @@ Se os dois números forem diferentes, existe duplicidade e o resultado não deve
 
 **Limitações conhecidas:**
 
-- os pontos facultativos de **2027 ainda não estão cadastrados**. A partir de janeiro de 2027 o calendário comercial ficará incompleto até que sejam incluídos.
+- os pontos facultativos de **2027 ainda não estão cadastrados**; como o histórico congelado termina em 24/11/2026, isso não afeta este painel.
+- o retrato de 24/11/2026 não é reconstruído a partir do histórico; ver a limitação na [seção 5](#5-período-da-consulta).
 - o `.m` foi validado com o motor do Power BI Desktop, fora do PBIX e com o arquivo de feriados servido localmente: executa com as duas fontes como Organizacional e o firewall de privacidade ativo, e devolve o mesmo resultado do SQL. A primeira versão gerada (um passo por etapa) era recusada pelo firewall (*Formula.Firewall*); a atual faz tudo num único passo (`Fonte`). O acesso ao SharePoint Online real (OAuth2), o gateway e o refresh no serviço ainda dependem de validação no PBIX ([seção 14](#14-feriados-e-sharepoint)).
 - nas colunas compartilhadas `Data Abertura` e `Data Captura`, o painel usa o valor da metade FAIA, que difere do FARC individual em alguns chamados — 9 dos 234 do ciclo 24/03–23/04/2026. As colunas do FARC coincidem nos 234.
 - a regra de arredondamento (proporcional, em vez de "hora ou fração") **ainda não foi confirmada contra o edital**. Se o edital exigir "hora ou fração", os quatro indicadores do projeto precisarão ser revistos.
@@ -416,8 +417,8 @@ Se os dois números forem diferentes, existe duplicidade e o resultado não deve
 
 ## 13. Manutenção no Power Query
 
-O texto SQL fica dentro da consulta M, no valor `SqlTexto`. A quantidade de
-ciclos é uma linha desse SQL. **Os feriados não ficam no SQL**: ficam no arquivo
+O texto SQL fica dentro da consulta M, no valor `SqlTexto`. O período é fixo
+(seção 5) e não tem parâmetro de manutenção. **Os feriados não ficam no SQL**: ficam no arquivo
 de feriados no SharePoint.
 
 ### Onde fica o texto SQL
@@ -429,20 +430,15 @@ de feriados no SharePoint.
 
 O caminho recomendado é alterar `queries/consulta_faia_farc_painel.sql` no repositório, gerar o `.m` de novo (`.\tools\gerar_powerbi_m.ps1 -Consulta .\queries\consulta_faia_farc_painel.sql -Saida .\powerbi\consulta_faia_farc_power_bi.m`) e colar o `.m` inteiro no Editor Avançado. O `.m` gerado é versionado no repositório.
 
-### Mudar a quantidade de ciclos
+### Período congelado
 
-A primeira instrução do SQL, logo no início de `SqlTexto`, é:
+Não há quantidade de ciclos para mudar. As duas datas da janela ficam no bloco
+de período do SQL e **não devem ser alteradas**:
 
 ```sql
-DECLARE @PBI_QuantidadeCiclos int = 12;
+DECLARE @PBI_InicioBrasil       datetime2(0) = '2025-11-25 00:00:00';
+DECLARE @PBI_FimBrasilExclusivo datetime2(0) = '2026-11-25 00:00:00';
 ```
-
-1. Abra o **Editor Avançado** como acima.
-2. Troque `12` pelo número de ciclos — por exemplo `6` ou `18`.
-3. **Concluído → Fechar e aplicar**, aprove a consulta nativa e atualize.
-
-É o único número que muda. A regra do ciclo — do dia 24 até o final do dia 23
-do mês seguinte — não depende dele.
 
 A consulta usada pelo painel fica incorporada ao próprio relatório, então a
 troca vale a partir da próxima atualização. Existe um repositório interno, usado
