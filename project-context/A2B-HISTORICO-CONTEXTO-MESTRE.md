@@ -25913,6 +25913,46 @@ Relatórios e CSVs das auditorias de 2026-12-10, fora do Git e do SharePoint:
 `C:\Users\X04758606161\Documents\FAIA FARC\Documentos e Relatórios\Auditorias\2026-12-10\`.
 Nenhum cálculo foi alterado nesta etapa; COI intacto.
 
+## 2026-12-11 — painel volta a ser identificado como A2B (Contrato 34/2020); Protect4 passa a ser o Contrato 44/2026
+
+### Motivação
+
+- O painel deste repositório acompanha o **CONTRATO n° 34/2020 SEGEDAM** e passa a ser identificado como **A2B**. Registro do contrato: Contrata TCU, termo 15942.
+  - Contratada: PROTECT4, CNPJ 06.266.214/0001-90.
+  - Pregão Eletrônico 56/2020; processo 015.059/2020-0.
+  - Vigência de 25/11/2020 a 24/11/2025, com vigência máxima até 24/11/2026.
+- O nome **Protect4** passa a designar o painel do novo **CONTRATO n° 44/2026 SEGEDAM**, que tem repositório próprio (`Extracao_de_dados_Protect4`).
+- Os dois contratos usam o mesmo grupo do SDM (`Fornecedores - A2B`, `0xCE4FDD26D5053545BF4A11332BB07485`) e são separados no novo projeto por data (a partir de 25/11/2026).
+- As seções anteriores deste histórico, que chamam o painel de Protect4 (de 2026-12-08 a 2026-12-10), **não foram reescritas**.
+
+### Alterações (somente apresentação; locais, sem commit, aguardando revisão)
+
+- `README.md`:
+  - título "Extração de dados — A2B";
+  - bloco de identificação do Contrato 34/2020, com o link do Contrata TCU;
+  - nota sobre o novo Protect4;
+  - textos de apresentação "Protect4" → "A2B";
+  - a seção sobre o nome do fornecedor foi reescrita como registro: o período de 2026-12-08 a 2026-12-10 fica documentado, e o que vale desde 2026-12-11 também.
+- `docs/faia-calculation.md`, `docs/farc-calculation.md`, `powerbi/powerbi-query.md`: textos de apresentação "Protect4" → "A2B". Trechos de código citados ficaram como estão (ex.: `N'Grupo atual Protect4'`, que existe no SQL).
+- `powerbi/documentacao-powerbi-a2b.html` (documentação lida dentro do painel):
+  - título "Painel FAIA e FARC — A2B";
+  - linha cinza "CONTRATO n° 34/2020 SEGEDAM · Ciclo de 24 a 23" com a nota da troca de nome;
+  - textos de apresentação "Protect4" → "A2B".
+- Repositórios que compartilham o calendário: "Virtual TI, Decision, A2B e Protect4" (agora são quatro).
+
+### Não alterado, de propósito
+
+- **SQL e `.m`** (`queries/*.sql`, `powerbi/consulta_faia_farc_power_bi.m`): incluem comentários com "Protect4", `@PBI_FornecedorNome = N'Protect4'` (declarado e nunca usado) e o literal `N'Grupo atual Protect4'` das consultas individuais. O texto da consulta do painel precisa continuar idêntico à consulta nativa aprovada no PBIX. Mudá-lo, mesmo só em comentários, exigiria atualizar o painel e aprovar de novo a consulta nativa no Power BI. Nenhum resultado muda.
+- **Nomes de arquivos** (`consulta_faia_a2b_protect4.sql`, `consulta_farc_a2b_protect4.sql`): referenciados pelo `.m`, pelos documentos e pelo histórico.
+- **`tools/*.ps1`**: precisam ser idênticos byte a byte aos dos repositórios irmãos (`tools/verificar_feriados.ps1`).
+- Dados, regras, ciclo 24–23, UUID, categorias `A2B.*`, status, prioridades e resultados.
+
+### Pendências
+
+- **Painel Power BI A2B** (títulos, menu e cabeçalho com "CONTRATO n° 34/2020 SEGEDAM" em cinza) e **página A2B do Figma**: não atualizados. O arquivo do Figma ficou inacessível à conta conectada, e os títulos do painel vêm dos fundos exportados do Figma.
+- **Ciclos posteriores ao contrato.** O painel A2B continua carregando os 12 últimos ciclos 24–23. Decidir se ciclos posteriores a 24/11/2026 (fim da vigência máxima do Contrato 34/2020) devem deixar de aparecer na A2B, já que pertencem à Protect4 a partir de 25/11/2026.
+- `support/Codigos de Fornecedores.sql` **não existe neste repositório**: estava só na pasta do novo projeto. Foi renomeada lá para `support/consulta_codigos_fornecedores.sql`.
+
 ## 91. 2026-12-11 — Etapa 1: botão Limpar filtros com ícone de funil com X
 
 - **Figma** (arquivo original, sem arquivo paralelo): o componente

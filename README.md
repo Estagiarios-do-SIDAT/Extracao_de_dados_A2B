@@ -1,10 +1,19 @@
-# Extração de dados — Protect4
+# Extração de dados — A2B
 
-Repositório com consultas SQL, documentações e planilhas de validação usadas para apurar os indicadores **FAIA** e **FARC** da **Protect4** a partir da base do **CA Service Desk Manager**.
+**CONTRATO n° 34/2020 SEGEDAM** — Prestação de serviços gerenciados de proteção de dados.
+- Contratada: PROTECT4 SERVIÇOS EM TECNOLOGIA DA INFORMAÇÃO LTDA., CNPJ 06.266.214/0001-90.
+- Pregão Eletrônico 56/2020; processo 015.059/2020-0.
+- Vigência de 25/11/2020 a 24/11/2025, com vigência máxima até 24/11/2026.
+- Unidade fiscalizadora: Setid.
+- Registro público: <https://contas.tcu.gov.br/contrata2/web/externo/consultaPublicaTermoContratual.xhtml?code=15942>.
+
+> Até 2026-12-10 este painel se chamava **Protect4**. Desde 2026-12-11 ele é identificado como **A2B**. O nome **Protect4** passou a designar o painel do novo contrato (**CONTRATO n° 44/2026 SEGEDAM**), que tem repositório próprio: `Extracao_de_dados_Protect4`. Os dois contratos são da mesma pessoa jurídica e usam o mesmo grupo do SDM (`Fornecedores - A2B`), mas são painéis, ciclos e regras distintos.
+
+Repositório com consultas SQL, documentações e planilhas de validação usadas para apurar os indicadores **FAIA** e **FARC** da **A2B** a partir da base do **CA Service Desk Manager**.
 
 O objetivo do projeto é manter, em um só lugar, as consultas usadas na apuração dos indicadores, a explicação das regras aplicadas e os arquivos de conferência contra os relatórios recebidos.
 
-Este repositório atende **somente a Protect4**. COI e Decision têm repositórios próprios (`Extracao_de_dados_COI` e `Extracao_de_dados_Decision`) e nada deles vive aqui. A antiga pasta `Queries`, onde os três núcleos conviviam, **não é mais fonte operacional** — desde 2026-09-18 a fonte oficial da Protect4 é este repositório.
+Este repositório atende **somente a A2B**. COI e Decision têm repositórios próprios (`Extracao_de_dados_COI` e `Extracao_de_dados_Decision`) e nada deles vive aqui. A antiga pasta `Queries`, onde os três núcleos conviviam, **não é mais fonte operacional** — desde 2026-09-18 a fonte oficial da A2B é este repositório.
 
 ## Estrutura do repositório
 
@@ -21,11 +30,11 @@ Este repositório atende **somente a Protect4**. COI e Decision têm repositóri
 ├── docs/
 │   ├── faia-calculation.md                 como o FAIA é calculado
 │   ├── farc-calculation.md                 como o FARC é calculado
-│   └── feriados.txt                        calendário de feriados e pontos facultativos (igual na Virtual TI, Decision e Protect4)
+│   └── feriados.txt                        calendário de feriados e pontos facultativos (igual na Virtual TI, Decision, A2B e Protect4)
 ├── analysis/
 │   └── planilhas de comparação
 ├── project-context/
-│   └── A2B-HISTORICO-CONTEXTO-MESTRE.md    Histórico Mestre da Protect4
+│   └── A2B-HISTORICO-CONTEXTO-MESTRE.md    Histórico Mestre da A2B
 ├── support/
 │   ├── consulta_logs_chamados_listados.sql
 │   ├── consulta_status_chamados.sql
@@ -61,14 +70,14 @@ Quais status contam e quais pausam a contagem, inclusive o registro da solução
 
 ## Consultas principais
 
-A Protect4 tem dois grupos de arquivos, com finalidades diferentes.
+A A2B tem dois grupos de arquivos, com finalidades diferentes.
 
 **`queries/` — consultas individuais.** São as **referências técnicas** de cada indicador. É onde a regra de cálculo mora e é o que se consulta quando há dúvida sobre um número.
 
 | Arquivo | Finalidade |
 |---|---|
-| `queries/consulta_faia_a2b_protect4.sql` | Calcula o FAIA da Protect4 |
-| `queries/consulta_farc_a2b_protect4.sql` | Calcula o FARC da Protect4 |
+| `queries/consulta_faia_a2b_protect4.sql` | Calcula o FAIA da A2B |
+| `queries/consulta_farc_a2b_protect4.sql` | Calcula o FARC da A2B |
 
 **Consulta do painel.** Reúne os dois indicadores para consumo pelo Power BI.
 
@@ -96,14 +105,14 @@ Ela:
 ```text
 docs/faia-calculation.md             como o FAIA é calculado
 docs/farc-calculation.md             como o FARC é calculado
-docs/feriados.txt                    o calendário de feriados e pontos facultativos (igual na Virtual TI, Decision e Protect4)
+docs/feriados.txt                    o calendário de feriados e pontos facultativos (igual na Virtual TI, Decision, A2B e Protect4)
 powerbi/powerbi-query.md             a consulta do painel: período, manutenção de ciclos e feriados, colunas, SharePoint
 powerbi/documentacao-powerbi-a2b.html a mesma documentação do painel, para o visual HTML Content
 ```
 
 **Feriados — `docs/feriados.txt`, `tools/` e `powerbi/*.m`.** Os feriados e
 pontos facultativos não ficam mais nos SQLs. Ficam no calendário
-`docs/feriados.txt` (cópia versionada, igual na Virtual TI, Decision e Protect4) e no
+`docs/feriados.txt` (cópia versionada, igual na Virtual TI, Decision, A2B e Protect4) e no
 mesmo arquivo no SharePoint, lido pelo painel a cada atualização. É texto
 simples, em duas seções: feriados fixos como `DD-MM` e datas de um ano como
 `DD-MM-AAAA` (regras completas em [`powerbi/powerbi-query.md`](powerbi/powerbi-query.md), seção 14). Para incluir um feriado, basta editar o arquivo no SharePoint e
@@ -183,23 +192,24 @@ As planilhas de análise servem para registrar se os resultados da consulta bate
 - `powerbi/`: consulta do painel.
 - `docs/`: explicações das regras, dos cálculos e do painel, inclusive a versão HTML.
 - `analysis/`: arquivos de comparação e validação.
-- `project-context/`: Histórico Mestre da Protect4.
+- `project-context/`: Histórico Mestre da A2B.
 - `support/`: consultas auxiliares.
 
 Ao alterar uma regra de cálculo, atualize também a documentação correspondente em `docs/`.
 
 Ao validar um novo ciclo, salve a planilha na pasta `analysis/`.
 
-## Nome do fornecedor: Protect4 e os identificadores A2B
+## Nome do painel: A2B (e o registro de 2026-12-08)
 
-O nome atual do fornecedor é **Protect4**, e é ele que aparece em títulos, rótulos, documentação e painéis. **A2B** é o nome antigo e continua só onde é identificador técnico, que não pode mudar sem quebrar a extração ou o histórico:
+**Registro histórico (2026-12-08 a 2026-12-10).** Nesse período o nome visível do fornecedor era **Protect4**, que aparecia em títulos, rótulos, documentação e painéis. **A2B** era tratado como nome antigo e ficava só onde é identificador técnico. A troca de 2026-12-08 mexeu só em texto visível; nenhum identificador técnico mudou.
 
-- o grupo no SDM, `Fornecedores - A2B`, usado para filtrar posse e escopo;
+**Desde 2026-12-11.** O painel deste repositório, do Contrato 34/2020, volta a ser identificado como **A2B** em títulos, rótulos e documentação. **Protect4** passa a ser o nome do painel do Contrato 44/2026 (`Extracao_de_dados_Protect4`). Continuam como estão, porque são identificadores técnicos ou registros históricos:
+
+- o grupo no SDM, `Fornecedores - A2B`, e o UUID `0xCE4FDD26D5053545BF4A11332BB07485`;
 - as categorias `A2B.*` e os padrões `LIKE` que as encontram;
-- o nome deste repositório (`Extracao_de_dados_A2B`), dos arquivos (`consulta_faia_a2b_protect4.sql`, `documentacao-powerbi-a2b.html`, `A2B-HISTORICO-CONTEXTO-MESTRE.md`...) e das tabelas temporárias (`#*A2B`);
+- os nomes dos arquivos (`consulta_faia_a2b_protect4.sql`, `consulta_farc_a2b_protect4.sql`, `documentacao-powerbi-a2b.html`...) e das tabelas temporárias;
+- o texto das consultas SQL e do `.m`, inclusive comentários e literais como `N'Grupo atual Protect4'`. Eles precisam continuar idênticos à consulta nativa aprovada no painel, e mudá-los exigiria atualizar e reaprovar o painel no Power BI;
 - registros históricos, que descrevem a época em que foram escritos.
-
-Não use "A2B/Protect4" como nome atual do fornecedor. A troca de 2026-12-08 mexeu só em texto visível; nenhum identificador técnico mudou.
 
 ## Histórico Mestre
 
@@ -207,7 +217,7 @@ O histórico do projeto fica em
 [`project-context/A2B-HISTORICO-CONTEXTO-MESTRE.md`](project-context/A2B-HISTORICO-CONTEXTO-MESTRE.md).
 
 - Ele é **append-only**: cada intervenção vira uma seção nova, e seções antigas não são reescritas.
-- Trabalhos da Protect4 atualizam **somente** este histórico. COI e Decision mantêm o seu, nos respectivos repositórios.
+- Trabalhos da A2B atualizam **somente** este histórico. COI e Decision mantêm o seu, nos respectivos repositórios.
 - As seções anteriores à separação dos repositórios foram herdadas do documento compartilhado da época de `Queries` e contêm registros de Decision e COI. Elas são mantidas como **legado histórico**, sem reescrita. Caminhos citados nelas (`protect4/…`, `docs/project-context/`, …) descrevem a estrutura da época.
 - O arquivo se chamava `FAIA-FARC-HISTORICO-CONTEXTO-MESTRE.md`, nome herdado do documento compartilhado; foi renomeado em 2026-09-18.
 

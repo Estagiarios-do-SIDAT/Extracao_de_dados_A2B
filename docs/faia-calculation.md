@@ -58,7 +58,7 @@ As partes mais importantes são:
 
 ## 2. Resumo rápido da lógica
 
-Tudo gira em torno de duas datas já calculadas em etapas anteriores: a **Data Abertura** (quando o chamado entrou na posse do grupo Protect4) e a **Data Captura** (primeiro "Em andamento" depois disso).
+Tudo gira em torno de duas datas já calculadas em etapas anteriores: a **Data Abertura** (quando o chamado entrou na posse do grupo A2B) e a **Data Captura** (primeiro "Em andamento" depois disso).
 
 A partir delas, o cálculo segue esta sequência:
 
@@ -597,8 +597,8 @@ O calendário afeta **somente** a contagem comercial (P3, P4 e P5). P1 e P2 são
 **Pendências reais do calendário:**
 
 - os pontos facultativos de **2027** ainda não foram cadastrados no arquivo;
-- até 2026-10-06 esta consulta não tinha `2025-12-24` e `2025-12-31`, presentes no FARC Protect4 e no painel. Com o arquivo de feriados, as três consultas leem a mesma lista e a diferença acabou: 4 rotinas abertas nesses dias (1666461, 1666507, 1667392, 1667408) passaram a ter `Tempo Primeiro Atendimento` 0:00:00, o mesmo valor do painel; nenhuma meta mudou. As duas datas estão na Portaria-TCU nº 10/2025;
-- desde 2026-10-07 a lista é o calendário do TCU completo de 2025 (antes a Protect4 só tinha as datas a partir de 27/10/2025); os anos anteriores a 2025 só têm os feriados fixos.
+- até 2026-10-06 esta consulta não tinha `2025-12-24` e `2025-12-31`, presentes no FARC A2B e no painel. Com o arquivo de feriados, as três consultas leem a mesma lista e a diferença acabou: 4 rotinas abertas nesses dias (1666461, 1666507, 1667392, 1667408) passaram a ter `Tempo Primeiro Atendimento` 0:00:00, o mesmo valor do painel; nenhuma meta mudou. As duas datas estão na Portaria-TCU nº 10/2025;
+- desde 2026-10-07 a lista é o calendário do TCU completo de 2025 (antes a A2B só tinha as datas a partir de 27/10/2025); os anos anteriores a 2025 só têm os feriados fixos.
 
 [Voltar ao índice](#indice)
 
