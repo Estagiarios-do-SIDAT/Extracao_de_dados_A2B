@@ -4,11 +4,11 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <div style='font-family:Segoe UI,Arial,sans-serif;font-size:13px;line-height:1.5;color:#1f2328;background:#ffffff;padding:16px;max-width:920px;margin:0 auto'>
 
 <h1 style='font-size:20px;margin:0 0 4px 0;color:#0b3d6b'>Painel FAIA e FARC — A2B</h1>
-<p style='margin:0 0 4px 0;color:#57606a'>CONTRATO n° 34/2020 SEGEDAM · Histórico fixo de 25/11/2025 a 24/11/2026 · Ciclo de exibição 24 a 23 (provisório, em confirmação) · Até 10/12/2026 este painel se chamava Protect4; o nome Protect4 agora identifica o painel do Contrato n° 44/2026.</p>
+<p style='margin:0 0 4px 0;color:#57606a'>CONTRATO n° 34/2020 SEGEDAM · Histórico fixo de 24/11/2025 a 23/12/2026 (13 ciclos de 24 a 23) · Até 10/12/2026 este painel se chamava Protect4; o nome Protect4 agora identifica o painel do Contrato n° 44/2026.</p>
 <p style='margin:0 0 12px 0;color:#57606a'>Como a fonte de dados deste painel funciona e como mantê-la. Atualizado em 11/12/2026.</p>
 
 <div style='background:#eef5fc;border-left:4px solid #0b5cad;padding:10px 12px;margin:0 0 16px 0'>
-<b>Em uma linha:</b> o painel é o <b>histórico congelado</b> do Contrato n° 34/2020: mostra os chamados da A2B <b>abertos e encerrados entre 25/11/2025 e 24/11/2026</b> (inclusive), com FAIA e FARC na mesma linha. A janela é fixa: atualizar o painel nunca a desloca. Chamados abertos a partir de 25/11/2026 pertencem ao Contrato n° 44/2026 e ficam no painel da Protect4.
+<b>Em uma linha:</b> o painel é o <b>histórico congelado</b> do Contrato n° 34/2020: mostra os chamados da A2B <b>abertos até 24/11/2026 e encerrados entre 24/11/2025 e 23/12/2026</b> (inclusive), com FAIA e FARC na mesma linha. A janela é fixa, de 1 ano e 1 mês: atualizar o painel nunca a desloca. Chamados abertos a partir de 25/11/2026 pertencem ao Contrato n° 44/2026 e ficam no painel da Protect4.
 </div>
 
 <h2 style='font-size:16px;color:#0b3d6b;border-bottom:1px solid #d0d7de;padding-bottom:4px'>1. O que é medido</h2>
@@ -28,17 +28,17 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <h2 style='font-size:16px;color:#0b3d6b;border-bottom:1px solid #d0d7de;padding-bottom:4px'>4. Período da consulta do Power BI: histórico congelado de um ano</h2>
 <p>Vale para a consulta consolidada usada pelo relatório. As consultas individuais de FAIA e FARC têm período próprio, informado no próprio arquivo.</p>
 <table style='border-collapse:collapse;width:100%;margin:6px 0 10px 0'>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa;width:30%'><b>Janela</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>de 25/11/2025 00:00 a 25/11/2026 00:00 (exclusivo), horário de Brasília — ou seja, de 25/11/2025 a 24/11/2026, inclusive. <b>Fixa</b>: não depende da data da atualização</td></tr>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Filtro</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'><b>abertura</b> original e <b>fechamento</b> do chamado, os dois dentro da janela</td></tr>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Fim (25/11/2026)</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>limite de pertencimento ao Contrato n° 34/2020 pela abertura original. Aberto às 23:59:59 de 24/11/2026 é da A2B; aberto a partir de 00:00 de 25/11/2026 é da Protect4</td></tr>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Início (25/11/2025)</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>recorte de exibição de um ano, não o início da vigência do contrato. Chamado aberto antes dele continua sendo do Contrato n° 34/2020, mas fica fora deste painel (nunca vai para a Protect4)</td></tr>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Encerrado depois do corte</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>o chamado aberto até 24/11/2026 e encerrado depois continua sendo da A2B, mas o encerramento posterior fica <b>fora</b> do histórico congelado. Esses casos são listados em diagnóstico separado; não vão para a Protect4</td></tr>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Eventos depois do corte</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>não entram: o histórico de eventos é lido só até 24/11/2026 23:59:59</td></tr>
-<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Ciclo de exibição</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>do dia 24 ao dia 23 do mês seguinte, a distribuição em uso até 10/12/2026, mantida <b>provisoriamente</b> enquanto a convenção informada em 11/12/2026 (“23 a 24”) não for definida sem sobreposição. Ciclos das pontas são <b>parciais</b> e aparecem com essa marca: 25/11/2025 a 23/12/2025 (parcial) e 24/11/2026 a 24/11/2026 (parcial)</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa;width:30%'><b>Janela</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>de 24/11/2025 00:00 a 24/12/2026 00:00 (exclusivo), horário de Brasília — ou seja, de 24/11/2025 a 23/12/2026, inclusive: <b>1 ano e 1 mês</b>, 13 ciclos completos de 24 a 23. <b>Fixa</b>: não depende da data da atualização</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Filtro</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'><b>fechamento</b> dentro da janela e <b>abertura</b> original de 24/11/2025 até 24/11/2026 (pertencimento ao contrato)</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Pertencimento (corte de 25/11/2026)</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>regra do <b>contrato</b>, separada da janela: pela abertura original. Aberto às 23:59:59 de 24/11/2026 é da A2B; aberto a partir de 00:00 de 25/11/2026 é da Protect4, mesmo que seja encerrado dentro da janela</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Início (24/11/2025)</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>recorte de exibição, não o início da vigência do contrato. Chamado aberto antes dele continua sendo do Contrato n° 34/2020, mas fica fora deste painel (nunca vai para a Protect4)</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Fim da janela (24/12/2026)</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>o chamado aberto até 24/11/2026 e encerrado no mês seguinte (até 23/12/2026) <b>entra</b>, no último ciclo. Encerrado a partir de 24/12/2026 fica fora do histórico congelado. Nenhum desses casos vai para a Protect4</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Eventos considerados</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>chamado encerrado até 24/11/2026: eventos até 24/11/2026 23:59:59 (os mesmos dos valores aprovados em 11/12/2026). Encerrado no mês seguinte: eventos até 23/12/2026 23:59:59</td></tr>
+<tr><td style='border:1px solid #d0d7de;padding:4px 6px;background:#f6f8fa'><b>Ciclo de exibição</b></td><td style='border:1px solid #d0d7de;padding:4px 6px'>do dia 24 ao dia 23 do mês seguinte (24/11 a 23/12, 24/12 a 23/01, ...), pela data de fechamento; convenção confirmada em 14/12/2026. Os 13 ciclos vão de 24/11/2025 a 23/12/2025 até 24/11/2026 a 23/12/2026; nenhum é recortado pela janela. O último está <b>em andamento</b> até 23/12/2026 e só fica completo depois dessa data</td></tr>
 </table>
 <ul style='margin-top:4px'>
 <li>A janela <b>seleciona</b> os chamados; como todos foram abertos dentro dela, cada indicador percorre a linha do tempo do chamado da abertura até o encerramento, sem cortes.</li>
-<li><b>Limitação:</b> o SDM guarda o estado atual do chamado. Um chamado encerrado até 24/11/2026 e reaberto depois perde a data de fechamento e sai do painel numa atualização futura; o painel não reconstrói o estado em 24/11/2026 a partir do histórico. Na conferência de 11/12/2026 havia um caso conhecido (SDM 1693493, encerrado em 22/04/2026 e hoje sem data de fechamento).</li>
+<li><b>Limitação:</b> o SDM guarda o estado atual do chamado. Um chamado encerrado e reaberto depois perde a data de fechamento e sai do painel numa atualização futura; o painel não reconstrói o estado anterior a partir do histórico. Na conferência de 11/12/2026 havia um caso conhecido (SDM 1693493, encerrado em 22/04/2026 e hoje sem data de fechamento).</li>
 <li>Eventos gravados no mesmo segundo são ordenados por act_log.id, de modo que o resultado é reproduzível entre atualizações.</li>
 </ul>
 
@@ -64,9 +64,16 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <p><b>Onde fica o SQL:</b> Página Inicial › <b>Transformar dados</b> › selecione a consulta da A2B › <b>Editor Avançado</b>: o SQL está no texto <b>SqlTexto</b>. Depois de editar: <b>Concluído</b> › <b>Fechar e aplicar</b>, e aprove a <b>consulta nativa</b> quando o Power BI pedir. Os feriados <b>não</b> ficam no SQL.</p>
 
 <h3 style='font-size:14px;margin:10px 0 4px 0'>Período congelado</h3>
-<p>Não há parâmetro de quantidade de ciclos. As duas datas da janela estão no início do bloco de período do SQL e <b>não devem ser alteradas</b>:</p>
-<p style='font-family:Consolas,monospace;background:#f6f8fa;border:1px solid #d0d7de;padding:6px 8px'>DECLARE @PBI_InicioBrasil       datetime2(0) = '2025-11-25 00:00:00';<br>DECLARE @PBI_FimBrasilExclusivo datetime2(0) = '2026-11-25 00:00:00';</p>
+<p>Não há parâmetro de quantidade de ciclos. As duas datas da janela e o corte de pertencimento estão no início do bloco de período do SQL e <b>não devem ser alteradas</b>:</p>
+<p style='font-family:Consolas,monospace;background:#f6f8fa;border:1px solid #d0d7de;padding:6px 8px'>DECLARE @PBI_InicioBrasil       datetime2(0) = '2025-11-24 00:00:00';<br>DECLARE @PBI_FimBrasilExclusivo datetime2(0) = '2026-12-24 00:00:00';<br>DECLARE @PBI_CorteContratoBrasil datetime2(0) = '2026-11-25 00:00:00';</p>
 <p>A consulta não usa a data corrente, então nenhuma atualização desloca o período.</p>
+
+<h3 style='font-size:14px;margin:10px 0 4px 0'>Versão histórica: fotografia dos valores</h3>
+<p>Janela fixa não é o mesmo que valores fixos: a versão com consulta relê o SDM a cada atualização, e um chamado reaberto ou corrigido depois muda o resultado. Por isso existem duas versões do painel:</p>
+<ul style='margin-top:4px'>
+<li><b>Fotografia</b> (versão de consulta histórica): os chamados e as 35 colunas ficam gravados no próprio arquivo. Não há conexão com o SDM nem com o SharePoint; atualizar o painel recalcula os mesmos valores. A data de atualização exibida é a da fotografia. A fotografia de 11/12/2026 15:49 (2.440 chamados, FAIA 5,88; FARC 37,67) cobre a janela anterior e fica preservada. A fotografia definitiva da janela de 1 ano e 1 mês só pode ser tirada depois de 23/12/2026, quando o último ciclo termina.</li>
+<li><b>Consulta de referência</b>: a versão que lê o SDM com a janela fixa (este SQL). Fica preservada, sem uso rotineiro, para correção histórica excepcional autorizada e registrada. Uma correção gera uma fotografia nova, nunca altera a anterior.</li>
+</ul>
 
 <h3 style='font-size:14px;margin:10px 0 4px 0'>Atualizar feriados e pontos facultativos</h3>
 <p>Ficam no <b>calendário</b> (feriados.txt), no SharePoint, e <b>não no SQL</b>. O painel lê o arquivo a cada atualização; a lista vale para FAIA e FARC. É o calendário do TCU, o mesmo da Virtual TI e da Decision. Texto simples, em seções, uma data por linha:</p>
@@ -85,7 +92,7 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <p><b>Efeito:</b> o dia cadastrado deixa de contar como tempo <b>comercial</b> (P3 a P5). P1 e P2 não mudam. Os valores só mudam depois de atualizar, e podem mudar para chamados de ciclos já carregados. Incluir uma data <b>muda resultado</b>: na A2B, valide antes de publicar.</p>
 
 <div style='background:#fff8e6;border-left:4px solid #bf8700;padding:10px 12px;margin:10px 0'>
-<b>Situação do cadastro:</b> calendário do TCU de 2025 e 2026 completos (Portarias-TCU nº 10, 67, 157 e 176/2025; nº 1 e 93/2026), incluindo 29/06/2026, acrescentado pela Portaria-TCU nº 93/2026. O histórico congelado termina em 24/11/2026, então 2027 não afeta este painel. Revise se o TCU alterar o calendário de 2025 ou 2026.
+<b>Situação do cadastro:</b> calendário do TCU de 2025 e 2026 completos (Portarias-TCU nº 10, 67, 157 e 176/2025; nº 1 e 93/2026), incluindo 29/06/2026, acrescentado pela Portaria-TCU nº 93/2026. O histórico congelado termina em 23/12/2026, então 2027 não afeta este painel. Revise se o TCU alterar o calendário de 2025 ou 2026: a Portaria-TCU nº 152, de 30/09/2026, transferiu o Dia do Servidor de 28/10 para 30/10/2026 e ainda não está no calendário (pendente de decisão; ver powerbi/powerbi-query.md).
 </div>
 
 <h2 style='font-size:16px;color:#0b3d6b;border-bottom:1px solid #d0d7de;padding-bottom:4px'>8. Alertas de manutenção</h2>
@@ -95,8 +102,8 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <li>regras de FAIA e FARC, SLA por severidade, fatores 0,1 e 0,3;</li>
 <li>início da contagem, captura, posse e reposse, rotinas e motores de tempo;</li>
 <li>filtros de população, status e grupo Fornecedores - A2B;</li>
-<li>a janela congelada (25/11/2025 a 24/11/2026) e o corte de 25/11/2026 00:00;</li>
-<li>calendário de feriados, a regra do ciclo de exibição (dia 24 até o final do dia 23 do mês seguinte, provisória) e a regra de uma linha por chamado.</li>
+<li>a janela congelada (24/11/2025 a 23/12/2026) e o corte de pertencimento de 25/11/2026 00:00;</li>
+<li>calendário de feriados, a regra do ciclo de exibição (dia 24 até o final do dia 23 do mês seguinte) e a regra de uma linha por chamado.</li>
 </ul>
 </div>
 <ul style='margin-top:4px'>
@@ -108,8 +115,8 @@ Sem aspas duplas neste arquivo: pode ser colado dentro de uma medida DAX. -->
 <h2 style='font-size:16px;color:#0b3d6b;border-bottom:1px solid #d0d7de;padding-bottom:4px'>9. Conferência depois de atualizar</h2>
 <ol style='margin-top:4px'>
 <li><b>Sem duplicidade:</b> número de linhas = número de SDMs distintos. Se diferir, não use o resultado.</li>
-<li><b>Volume:</b> com a janela congelada, o total deve ser estável entre atualizações (2.440 chamados na conferência de 11/12/2026). Variação indica alteração posterior no SDM, como uma reabertura.</li>
-<li><b>Seletor de ciclo:</b> o último ciclo é 24/11/2026 a 24/11/2026 (parcial); nenhum ciclo posterior aparece.</li>
+<li><b>Volume:</b> numa fotografia, o total nunca muda. Na consulta de referência, o total só cresce até 23/12/2026, com chamados do contrato antigo encerrados no último ciclo (2.479 na conferência de 14/12/2026: os 2.440 de 11/12/2026, inalterados, mais 39); depois disso deve ficar estável, e variação indica alteração posterior no SDM, como uma reabertura.</li>
+<li><b>Seletor de ciclo:</b> 13 ciclos, o primeiro 24/11/2025 a 23/12/2025 e o último 24/11/2026 a 23/12/2026; nenhum ciclo posterior aparece e nenhum tem a marca (parcial).</li>
 <li><b>Datas:</b> Abertura ≤ Captura ≤ Fechamento. Captura vazia é normal em chamado sem captura.</li>
 <li><b>nHR com casas decimais</b> e FAIA = nHR_FAIA × 0,1, FARC = nHR_FARC × 0,3.</li>
 <li><b>Tipos:</b> devem aparecer Incidente, Solicitação e Problema.</li>

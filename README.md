@@ -6,8 +6,8 @@
 - Vigência de 25/11/2020 a 24/11/2025, com vigência máxima até 24/11/2026.
 - Unidade fiscalizadora: Setid.
 - Registro público: <https://contas.tcu.gov.br/contrata2/web/externo/consultaPublicaTermoContratual.xhtml?code=15942>.
-- Painel: **histórico congelado** de 25/11/2025 a 24/11/2026 (inclusive), pela abertura e pelo fechamento, em horário de Brasília. Chamados abertos a partir de 25/11/2026 são da Protect4.
-- Ciclo de exibição: dia 24 a dia 23 do mês seguinte, mantido provisoriamente; a convenção “23 a 24” informada em 2026-12-11 está em confirmação ([powerbi-query.md, seção 5](powerbi/powerbi-query.md#5-período-da-consulta)).
+- Painel: **histórico congelado** de 1 ano e 1 mês, encerramentos de 24/11/2025 a 23/12/2026 (inclusive), em horário de Brasília: 13 ciclos completos. Pertencimento pela abertura original: aberto até 24/11/2026 é da A2B; aberto a partir de 25/11/2026 é da Protect4. O último ciclo recebe os chamados do contrato antigo encerrados no mês seguinte ao fim do contrato.
+- Ciclo de exibição: dia 24 a dia 23 do mês seguinte (24/11 a 23/12, 24/12 a 23/01, ...), confirmado em 2026-12-14 ([powerbi-query.md, seção 5](powerbi/powerbi-query.md#5-período-da-consulta)).
 
 > Até 2026-12-10 este painel se chamava **Protect4**. Desde 2026-12-11 ele é identificado como **A2B**. O nome **Protect4** passou a designar o painel do novo contrato (**CONTRATO n° 44/2026 SEGEDAM**), que tem repositório próprio: `Extracao_de_dados_Protect4`. Os dois contratos são da mesma pessoa jurídica e usam o mesmo grupo do SDM (`Fornecedores - A2B`), mas são painéis, ciclos e regras distintos.
 
@@ -98,7 +98,7 @@ Ela:
 - mantém as colunas específicas de cada indicador;
 - foi estruturada para consumo pelo Power BI (um único resultado, sem `GO`, sem diagnósticos, tipos nativos);
 - usa `nHR_FAIA` e `nHR_FARC` **proporcionais e decimais**;
-- cobre o **histórico congelado** de 25/11/2025 a 24/11/2026 (abertura e fechamento dentro da janela; eventos só até o corte). A janela é fixa e não avança com a data da atualização.
+- cobre o **histórico congelado** de encerramentos de 24/11/2025 a 23/12/2026, com abertura original de 24/11/2025 a 24/11/2026 (pertencimento ao contrato); eventos até 24/11/2026 para os encerrados antes do fim do contrato e até 23/12/2026 para os encerrados no mês seguinte. A janela é fixa e não avança com a data da atualização.
 
 > A consulta consolidada **não substitui** as consultas individuais como referência técnica. Ela reaproveita os mesmos motores de cálculo; não reimplementa nenhuma regra.
 
@@ -175,7 +175,7 @@ DECLARE @MostrarDiagnostico bit = 0;
 
 **Consulta do painel** (`powerbi/`):
 
-- `@PBI_InicioBrasil` e `@PBI_FimBrasilExclusivo` — a janela congelada `[25/11/2025 00:00, 25/11/2026 00:00)`. Não são parâmetros de manutenção: não devem ser alterados. Valem apenas para esta consulta; as individuais usam `@InicioBrasil`/`@FimBrasil`.
+- `@PBI_InicioBrasil` e `@PBI_FimBrasilExclusivo` — a janela congelada `[24/11/2025 00:00, 24/12/2026 00:00)`, pelo fechamento; `@PBI_CorteContratoBrasil` — o corte de pertencimento, abertura original antes de `25/11/2026 00:00`. Não são parâmetros de manutenção: não devem ser alterados. Valem apenas para esta consulta; as individuais usam `@InicioBrasil`/`@FimBrasil`.
 - Feriados: vêm do **arquivo de feriados** (o calendário do TCU, o mesmo da Virtual TI e da Decision), pelo parâmetro `@Feriados`, nas três consultas (painel e individuais); o bloco `[S.2]` só valida e monta `#PBI_FeriadosFixos` e `#PBI_FeriadosPorData`. Datas só com fonte oficial do TCU. Regras de preenchimento em [`docs/feriados.txt`](docs/feriados.txt); passo a passo em [`powerbi/powerbi-query.md`](powerbi/powerbi-query.md#13-manutenção-no-power-query).
 
 ## Fluxo de validação

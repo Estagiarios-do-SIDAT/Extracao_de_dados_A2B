@@ -196,12 +196,19 @@ let
             SqlTexto = "-- =============================================================================
 -- JANELA HISTORICA CONGELADA DA A2B (CONTRATO n. 34/2020 SEGEDAM)
 --
---   [25/11/2025 00:00, 25/11/2026 00:00), horario de Brasilia, FIXA. Nao ha
---   parametro de quantidade de ciclos nem data corrente (SYSUTCDATETIME):
---   atualizar o painel nunca desloca a janela. O fim (25/11/2026, exclusivo)
---   e o limite de pertencimento ao Contrato 34/2020 pela abertura original;
---   o inicio (25/11/2025) e o recorte de exibicao de um ano, nao o inicio da
---   vigencia do contrato. Detalhes no bloco [S.0].
+--   Janela de exibicao FIXA de 1 ano e 1 mes: [24/11/2025 00:00, 24/12/2026 00:00),
+--   horario de Brasilia = 13 ciclos completos de 24 a 23 (24/11/2025 a
+--   23/12/2025 ... 24/11/2026 a 23/12/2026). Nao ha parametro de quantidade de
+--   ciclos nem data corrente (SYSUTCDATETIME): atualizar o painel nunca desloca
+--   a janela. Duas regras separadas (desde 2026-12-14):
+--     - PERTENCIMENTO ao Contrato 34/2020: abertura original antes de
+--       25/11/2026 00:00 (@PBI_CorteContratoBrasil). Aberto a partir de
+--       25/11/2026 e da Protect4, nunca deste painel.
+--     - JANELA DE EXIBICAO: encerramento em [24/11/2025, 24/12/2026). O ultimo
+--       ciclo (24/11 a 23/12/2026) recebe os chamados do contrato antigo que
+--       ainda forem encerrados no mes seguinte ao fim do contrato.
+--   O inicio (24/11/2025) e o recorte de exibicao, nao o inicio da vigencia do
+--   contrato. Detalhes no bloco [S.0].
 --
 -- Este arquivo e a CONSULTA DE REFERENCIA DO PAINEL: a fonte do .m e a copia
 -- executavel dele para testes e regressao. Ele nao se cola no Power BI; a
@@ -210,10 +217,9 @@ let
 -- -Saida powerbi/consulta_faia_farc_power_bi.m.
 --
 --   Ciclo de exibicao (coluna Ciclo do modelo): dia 24 de um mes ate o dia 23
---   do mes seguinte, distribuicao vigente, mantida PROVISORIAMENTE enquanto a
---   convencao ""23 a 24"" informada pelo usuario em 2026-12-11 nao for definida
---   sem sobreposicao (ver powerbi/powerbi-query.md). Os ciclos das pontas sao
---   parciais: 25/11/2025 a 23/12/2025 e 24/11/2026.
+--   do mes seguinte (24/11 a 23/12, 24/12 a 23/01, ...), convencao confirmada
+--   pelo usuario em 2026-12-14. Pela data de encerramento. Nenhum ciclo e
+--   recortado pela janela; o ultimo so fica completo depois de 23/12/2026.
 -- =============================================================================
 
 /*
@@ -232,10 +238,12 @@ Uso:
   - ""Adicionar colunas de relacao"": desmarcado
 
 Periodo:
-  - Janela historica FIXA [25/11/2025 00:00, 25/11/2026 00:00), Brasilia,
-    aplicada a abertura e ao fechamento (desde 2026-12-11; antes: ultimos 12
-    ciclos completos 24-23, janela movel).
-  - Ciclo de exibicao 24-23 mantido provisoriamente; pontas parciais.
+  - Janela de exibicao FIXA [24/11/2025 00:00, 24/12/2026 00:00), Brasilia,
+    aplicada ao fechamento: 13 ciclos completos 24-23 (desde 2026-12-14;
+    de 2026-12-11 a 2026-12-13: [25/11/2025, 25/11/2026) na abertura e no
+    fechamento; antes: ultimos 12 ciclos completos 24-23, janela movel).
+  - Pertencimento ao Contrato 34/2020: abertura em [24/11/2025, 25/11/2026).
+  - Ciclo de exibicao 24-23 (confirmado em 2026-12-14), sem pontas parciais.
   - O periodo SELECIONA os chamados (por close_date). Ele NAO recorta os
     intervalos calculados: cada indicador percorre a linha do tempo do proprio
     chamado, mesmo quando parte dela ocorreu antes do inicio da janela.
@@ -349,17 +357,24 @@ IF OBJECT_ID('tempdb..#FARC_Resultado') IS NOT NULL DROP TABLE #FARC_Resultado;
 DECLARE @PBI_FornecedorNome  nvarchar(100) = N'Protect4';
 DECLARE @PBI_FornecedorGrupo varbinary(16) = 0xCE4FDD26D5053545BF4A11332BB07485;
 
--- Janela historica CONGELADA (2026-12-11): [25/11/2025 00:00, 25/11/2026 00:00),
--- horario de Brasilia. Substitui a janela movel dos ultimos 12 ciclos
--- completos (que dependia de SYSUTCDATETIME). Aplicada em [S.3] a abertura
--- (open_date) e ao fechamento (close_date): so entram chamados abertos e
--- encerrados dentro dela. Aberto antes de 25/11/2025 fica fora do recorte de
--- um ano (continua sendo do Contrato 34/2020, nunca da Protect4); aberto antes
--- do corte e encerrado depois fica fora do painel congelado (diagnostico
--- separado, nunca na Protect4). Em [S.6] o log e limitado a eventos anteriores
--- ao corte, para que nenhuma parcela posterior entre nos indicadores.
-DECLARE @PBI_InicioBrasil       datetime2(0) = '2025-11-25 00:00:00';
-DECLARE @PBI_FimBrasilExclusivo datetime2(0) = '2026-11-25 00:00:00';
+-- Janela de exibicao CONGELADA (2026-12-14): [24/11/2025 00:00, 24/12/2026 00:00),
+-- horario de Brasilia, 1 ano e 1 mes = 13 ciclos completos 24-23. Substitui
+-- [25/11/2025, 25/11/2026) (2026-12-11), que por sua vez substituiu a janela
+-- movel dos ultimos 12 ciclos completos (dependia de SYSUTCDATETIME).
+-- Aplicada em [S.3] ao fechamento (close_date) e, como recorte inferior, a
+-- abertura (open_date): aberto antes de 24/11/2025 fica fora do recorte
+-- (continua sendo do Contrato 34/2020, nunca da Protect4). Em [S.6] o log e
+-- limitado por chamado: 25/11/2026 para os encerrados antes dessa data,
+-- 24/12/2026 para os encerrados no mes seguinte (ver #PBI_EscopoBase).
+DECLARE @PBI_InicioBrasil       datetime2(0) = '2025-11-24 00:00:00';
+DECLARE @PBI_FimBrasilExclusivo datetime2(0) = '2026-12-24 00:00:00';
+
+-- Pertencimento contratual, SEPARADO da janela de exibicao: so entra chamado
+-- com abertura original antes de 25/11/2026 00:00 (inicio da Protect4,
+-- Contrato 44/2026). Aberto a partir dai e da Protect4, mesmo que seja
+-- encerrado dentro da janela. Aberto antes e encerrado ate 23/12/2026 entra
+-- no ultimo ciclo; encerrado depois de 23/12/2026 fica fora (janela fixa).
+DECLARE @PBI_CorteContratoBrasil datetime2(0) = '2026-11-25 00:00:00';
 
 -- Conversao para UTC/GMT usado pelo SDM em pdmtime/epoch.
 DECLARE @PBI_HorasBrasilParaUTC int = 3;
@@ -372,6 +387,8 @@ DECLARE @PBI_FromEpoch int =
     DATEDIFF(SECOND, @PBI_Epoch, @PBI_FromUTC);
 DECLARE @PBI_ToEpochExclusivo int =
     DATEDIFF(SECOND, @PBI_Epoch, @PBI_ToUTCExclusivo);
+DECLARE @PBI_CorteContratoEpoch int =
+    DATEDIFF(SECOND, @PBI_Epoch, DATEADD(HOUR, @PBI_HorasBrasilParaUTC, @PBI_CorteContratoBrasil));
 
 -- Janela comercial usada nos SLAs do tipo COMERCIAL.
 DECLARE @PBI_HoraInicioComercial int = 8;
@@ -497,10 +514,10 @@ FROM dbo.call_req AS r
 WHERE r.close_date IS NOT NULL
   AND r.close_date >= @PBI_FromEpoch
   AND r.close_date <  @PBI_ToEpochExclusivo
-  -- Congelamento: abertura original dentro da janela de um ano (pertencimento
-  -- ao Contrato 34/2020 e recorte de exibicao).
+  -- Recorte de exibicao (abertura a partir do inicio da janela) e
+  -- pertencimento ao Contrato 34/2020 (abertura antes de 25/11/2026).
   AND r.open_date  >= @PBI_FromEpoch
-  AND r.open_date  <  @PBI_ToEpochExclusivo;
+  AND r.open_date  <  @PBI_CorteContratoEpoch;
 
 CREATE UNIQUE CLUSTERED INDEX IX_PBI_CRPeriodo_id ON #PBI_CRPeriodo(id);
 CREATE INDEX IX_PBI_CRPeriodo_persid ON #PBI_CRPeriodo(persid);
@@ -588,7 +605,14 @@ IF OBJECT_ID('tempdb..#PBI_EscopoBase') IS NOT NULL DROP TABLE #PBI_EscopoBase;
 
 SELECT
     b.id,
-    b.persid
+    b.persid,
+    -- Limite do log por chamado (ver [S.6]): encerrado antes de 25/11/2026,
+    -- log ate 25/11/2026 00:00 (o mesmo dos valores aprovados em 2026-12-11);
+    -- encerrado no mes seguinte, log ate o fim da janela (24/12/2026 00:00).
+    CASE WHEN b.close_date < @PBI_CorteContratoEpoch
+         THEN @PBI_CorteContratoEpoch
+         ELSE @PBI_ToEpochExclusivo
+    END AS log_limite_epoch
 INTO #PBI_EscopoBase
 FROM #PBI_Base AS b
 WHERE b.group_id = @PBI_FornecedorGrupo
@@ -617,11 +641,15 @@ CREATE INDEX IX_PBI_EscopoBase_persid ON #PBI_EscopoBase(persid);
 -- escopo, e as DUAS metades leem desta copia.
 --
 -- Mesmas colunas e mesmos tipos das leituras originais, mais texto_log
--- pre-concatenado. Sem filtro de tipo; o unico filtro de data e o corte do
--- congelamento (eventos anteriores a 25/11/2026 00:00). Ate o corte, a copia e
--- equivalente a dbo.act_log restrita aos chamados do escopo: nenhuma passada
--- muda de regra; a contagem bruta de logs do FAIA passa a contar so os logs
--- anteriores ao corte.
+-- pre-concatenado. Sem filtro de tipo; o unico filtro de data e o limite do
+-- congelamento por chamado (#PBI_EscopoBase.log_limite_epoch): 25/11/2026 00:00
+-- para quem foi encerrado antes dessa data e 24/12/2026 00:00 (fim da janela)
+-- para quem foi encerrado no mes seguinte. Assim os 2.440 chamados aprovados em
+-- 2026-12-11 mantem exatamente os mesmos valores (inclusive a contagem bruta de
+-- logs, que mudaria em 2 chamados com eventos posteriores ao encerramento) e os
+-- encerrados depois do fim do contrato tem a linha do tempo completa. Ate o
+-- limite, a copia e equivalente a dbo.act_log restrita aos chamados do escopo:
+-- nenhuma passada muda de regra.
 --------------------------------------------------------------------------------
 IF OBJECT_ID('tempdb..#PBI_LogEscopo') IS NOT NULL DROP TABLE #PBI_LogEscopo;
 
@@ -638,9 +666,10 @@ SELECT
     CONVERT(nvarchar(max), ISNULL(src.action_desc,  N'')) AS texto_log
 INTO #PBI_LogEscopo
 FROM dbo.act_log AS src
-WHERE src.call_req_id IN (SELECT e.persid FROM #PBI_EscopoBase AS e)
-  -- Congelamento: nenhum evento a partir do corte (25/11/2026 00:00) entra.
-  AND src.system_time < @PBI_ToEpochExclusivo;
+JOIN #PBI_EscopoBase AS e
+  ON e.persid = src.call_req_id
+-- Congelamento: nenhum evento a partir do limite do chamado entra.
+WHERE src.system_time < e.log_limite_epoch;
 
 CREATE INDEX IX_PBI_LogEscopo_cr_time ON #PBI_LogEscopo(call_req_id, system_time);
 CREATE INDEX IX_PBI_LogEscopo_cr_type ON #PBI_LogEscopo(call_req_id, [type]);

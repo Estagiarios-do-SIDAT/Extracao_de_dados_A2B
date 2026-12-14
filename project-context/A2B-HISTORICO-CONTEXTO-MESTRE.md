@@ -26041,3 +26041,44 @@ Nenhum cálculo foi alterado nesta etapa; COI intacto.
 - 32 chamados do grupo foram abertos antes do corte e encerrados depois. Ficam fora dos dois painéis.
 - 72 chamados abertos antes do corte continuam abertos.
 - Diagnósticos (fora do Git): `Documentos e Relatórios\Auditorias\2026-12-11\`.
+
+## 93. 2026-12-14 — fotografia dos valores (v9)
+
+- Pedido: manter uma fotografia real dos valores, não só datas fixas, e a consulta de referência para correção excepcional.
+- `Painéis\A2B\painel-a2b-historico-2026-12-14-v9-fotografia.pbix`: os 2.440 chamados × 35 colunas da v8, gravados no M da tabela `Consulta` (JSON comprimido); `Atualizacao` fixa em 11/12/2026 15:49. Sem SDM e sem SharePoint.
+- Conferência: v8 = CSV de auditoria de 11/12/2026 (multiconjunto, 35 colunas); v9 = v8 byte a byte nas 35 colunas, nas medidas por ciclo e na data de atualização. FAIA 5,88; FARC 37,67.
+- Preservação local somente leitura: `Painéis\A2B\preservacao-historico-a2b-2026-12-14\` (v8, v9, CSV, `SHA256SUMS.txt`, `LEIAME.txt`). Nenhuma correção executada; nenhum snapshot alterado.
+
+## 94. 2026-12-14 — janela de 1 ano e 1 mês e ciclo 24–23 confirmado
+
+### Regra (adendo do usuário de 2026-12-14)
+
+- Ciclo da A2B confirmado: dia 24 ao dia 23 do mês seguinte (24/11 a 23/12, 24/12 a 23/01, ...). A Protect4 usa 25 a 24.
+- O contrato terminou em 24/11/2026; os dados vão até o mês seguinte, numa janela fixa de 1 ano e 1 mês.
+- Pertencimento contratual separado da janela de exibição: pela abertura original, aberto até 24/11/2026 é da A2B, a partir de 25/11/2026 é da Protect4.
+
+### Implementação
+
+- Janela de exibição `[24/11/2025 00:00, 24/12/2026 00:00)`, pelo fechamento: 13 ciclos completos, de `24/11/2025 a 23/12/2025` a `24/11/2026 a 23/12/2026`. Nenhum ciclo parcial por recorte; o último está em andamento até 23/12/2026.
+- `@PBI_CorteContratoBrasil = '2026-11-25 00:00:00'`, aplicado a `open_date` (com o início da janela como recorte inferior).
+- Log por chamado: encerrado antes de 25/11/2026, eventos até 24/11/2026 23:59:59 (mantém os valores aprovados); encerrado depois, até 23/12/2026 23:59:59. Com limite único em 24/12/2026, a `Quantidade de Logs` de 1746731 (10 → 11) e de 1745812 (34 → 35) subiria; nenhum tempo mudaria.
+- Coluna `Ciclo`: recorte em `DATE(2025, 11, 24)` e `DATE(2026, 12, 23)`; sem marca `(parcial)`.
+- `.m` regerado; documentação (`README.md`, `powerbi/powerbi-query.md` seção 5, `powerbi/documentacao-powerbi-a2b.html`, tabelas de `docs/`) atualizada.
+- Novo PBIX: `Painéis\A2B\painel-a2b-historico-2026-12-14-v10-janela-13-ciclos.pbix` (v8, v9 e a preservação não foram tocadas).
+
+### Conferência
+
+- SQL da janela anterior executado em 14/12/2026: byte a byte igual ao CSV de auditoria de 11/12/2026.
+- SQL novo: 2.479 linhas = 2.440 inalterados nas 35 colunas + 39 novos; nenhum saiu.
+  - 6 com entrada no grupo em 24/11/2025; 33 encerrados de 25/11 a 11/12/2026.
+  - Todos com abertura original até 24/11/2026 18:00 (conferido em `call_req`). O 1746333 foi aberto em 10/11/2026 e entrou no grupo em 25/11/2026: é da A2B.
+- Nenhum SDM em comum com a Protect4 (91 da apuração e 127 da volumetria).
+- Ciclos: 11 ciclos de 24/12/2025 a 23/11/2026 iguais à v8; o primeiro passa de 133 (parcial) a 139; o último, de 11 (parcial, um dia) a 44.
+- FAIA 5,88 (igual). FARC 37,67 → 43,74: +6,07 de um único chamado novo, 1698486 (P1, aberto em 05/05/2026, encerrado em 30/11/2026, atendimento 32:13:07, excedido 20:13:07). Excedidos FAIA 36 (igual), FARC 12 → 13.
+- PBIX v10 no Desktop, atualização completa: consulta nativa aprovada só depois de conferida idêntica ao `.m`; modelo = SQL (multiconjunto, 2.479 × 35). A seleção salva do seletor (`24/10/2026 a 23/11/2026`) foi mantida: 221 analisados, 2 excedidos FAIA, como na v8.
+
+### Pendências
+
+- Fotografia definitiva da janela de 1 ano e 1 mês: só depois de 24/12/2026.
+- Portaria-TCU nº 152/2026 (Dia do Servidor de 28/10 para 30/10/2026): calendário ainda com 28/10; aguarda decisão do usuário.
+- Publicação no serviço: não executada.

@@ -420,7 +420,7 @@ O que muda entre as duas:
 | | Esta consulta (`queries/`) | Consulta do painel (`powerbi/`) |
 |---|---|---|
 | O que retorna | só o FARC | FAIA **e** FARC, na mesma linha |
-| Período | fixo, editado à mão nos parâmetros | fixo: histórico congelado de 25/11/2025 a 24/11/2026, pela abertura e pelo fechamento; eventos só até o corte |
+| Período | fixo, editado à mão nos parâmetros | fixo: histórico congelado de 1 ano e 1 mês, encerramentos de 24/11/2025 a 23/12/2026, abertura original até 24/11/2026; eventos até o corte do chamado |
 | Para que serve | **referência técnica** do cálculo do FARC | fonte de dados do Power BI |
 | Diagnósticos | tem, com `@MostrarDiagnostico = 1` | não tem: devolve um único resultado |
 

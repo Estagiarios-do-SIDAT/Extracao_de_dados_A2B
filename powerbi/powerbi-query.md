@@ -133,42 +133,59 @@ Ao relatar um problema, informe sempre: **cliente** (Power BI ou SSMS), **banco 
 
 ## 5. Período da consulta
 
-O período é **fixo** (histórico congelado desde 2026-12-11). **Esta seção vale para a consulta do Power BI** (`powerbi/consulta_faia_farc_power_bi.m`, que executa `queries/consulta_faia_farc_painel.sql`); as consultas individuais têm período próprio, digitado no arquivo — ver [seção 2](#2-consultas-de-referência).
+O período é **fixo**: janela de **1 ano e 1 mês** desde 2026-12-14 (de 2026-12-11 a 2026-12-13 era `[25/11/2025, 25/11/2026)`, pela abertura e pelo fechamento). **Esta seção vale para a consulta do Power BI** (`powerbi/consulta_faia_farc_power_bi.m`, que executa `queries/consulta_faia_farc_painel.sql`); as consultas individuais têm período próprio, digitado no arquivo — ver [seção 2](#2-consultas-de-referência).
 
 ```text
-janela = [25/11/2025 00:00:00, 25/11/2026 00:00:00)   horário de Brasília (GMT-3)
-       = 25/11/2025 a 24/11/2026, inclusive
+janela de exibição = [24/11/2025 00:00:00, 24/12/2026 00:00:00)   horário de Brasília (GMT-3), pelo fechamento
+                   = 24/11/2025 a 23/12/2026, inclusive = 13 ciclos completos de 24 a 23
+pertencimento      = abertura original antes de 25/11/2026 00:00 (Contrato n° 34/2020)
 ```
 
-- A janela é declarada no SQL com duas datas fixas (`@PBI_InicioBrasil` e `@PBI_FimBrasilExclusivo`). A consulta **não usa a data corrente** (`SYSUTCDATETIME`, `GETDATE`) nem quantidade de ciclos: atualizar o painel nunca desloca a janela.
-- **Fim, 25/11/2026 00:00, exclusivo:** limite de pertencimento ao Contrato n° 34/2020 pela **abertura original** do chamado. Aberto às 23:59:59 de 24/11/2026 é da A2B; aberto a partir de 00:00 de 25/11/2026 é da Protect4 (Contrato n° 44/2026, repositório `Extracao_de_dados_Protect4`).
-- **Início, 25/11/2025:** recorte de exibição de um ano, **não** o início da vigência do contrato. Chamado aberto antes dele continua sendo do Contrato n° 34/2020, mas fica fora deste painel; nunca é atribuído à Protect4.
-- **Filtro:** entram os chamados com **abertura** (`open_date`) **e fechamento** (`close_date`) dentro da janela.
-- **Encerrado depois do corte:** o chamado aberto até 24/11/2026 e encerrado depois continua sendo da A2B, mas o encerramento posterior fica fora do histórico congelado; o chamado não aparece aqui nem na Protect4. Esses casos ficam em diagnóstico separado (fora do Git).
-- **Eventos depois do corte:** o histórico de eventos (`act_log`) é lido só até 24/11/2026 23:59:59. Nenhuma parcela de tempo, movimentação ou encerramento posterior entra nos indicadores.
+- As datas são declaradas no SQL, fixas: `@PBI_InicioBrasil`, `@PBI_FimBrasilExclusivo` e `@PBI_CorteContratoBrasil`. A consulta **não usa a data corrente** (`SYSUTCDATETIME`, `GETDATE`) nem quantidade de ciclos: atualizar o painel nunca desloca a janela.
+- **Duas regras separadas, que não se misturam:**
+  - **Pertencimento contratual** (corte de 25/11/2026 00:00, pela **abertura original** do chamado no SDM): aberto até 23:59:59 de 24/11/2026 é da A2B; aberto a partir de 00:00 de 25/11/2026 é da Protect4 (Contrato n° 44/2026, repositório `Extracao_de_dados_Protect4`), mesmo que seja encerrado dentro desta janela. A entrada no grupo depois do corte não muda o pertencimento: o SDM 1746333, aberto em 10/11/2026 e transferido ao grupo em 25/11/2026, é da A2B (a coluna `Data Abertura` mostra a entrada no grupo, ver [seção 6](#6-colunas-compartilhadas)).
+  - **Janela de exibição** (pelo **fechamento**): o contrato terminou em 24/11/2026; a janela vai até o fim do ciclo seguinte, 23/12/2026, para receber os chamados do contrato antigo encerrados no mês seguinte ao encerramento do contrato. Encerrado a partir de 24/12/2026 fica fora: a janela não avança.
+- **Início, 24/11/2025:** recorte de exibição, **não** o início da vigência do contrato. Vale também para a abertura: chamado aberto antes dele continua sendo do Contrato n° 34/2020, mas fica fora deste painel; nunca é atribuído à Protect4.
+- **Filtro:** `close_date` em `[24/11/2025, 24/12/2026)` e `open_date` em `[24/11/2025, 25/11/2026)`.
+- **Eventos (`act_log`), limite por chamado:** encerrado antes de 25/11/2026, eventos até 24/11/2026 23:59:59 (o mesmo corte dos valores aprovados em 2026-12-11); encerrado no mês seguinte, eventos até 23/12/2026 23:59:59. Com um limite único em 24/12/2026, a contagem bruta `Quantidade de Logs` de 2 chamados aprovados subiria 1 (SDM 1746731, de 10 para 11; SDM 1745812, de 34 para 35), por eventos gravados depois do encerramento; nenhum tempo mudaria. O limite por chamado mantém os valores aprovados.
 - As datas são interpretadas no **horário do Brasil (GMT-3)**. O SDM grava em UTC; a consulta faz a conversão.
 
-**Ciclo de exibição.** A coluna `Ciclo` do modelo agrupa os chamados pela data de fechamento, do dia 24 ao dia 23 do mês seguinte, a distribuição em uso até 2026-12-10. Os ciclos das pontas são recortados à janela e marcados como parciais: `25/11/2025 a 23/12/2025 (parcial)` e `24/11/2026 a 24/11/2026 (parcial)`. O seletor não mostra nenhum ciclo posterior.
+**Ciclo de exibição.** A coluna `Ciclo` do modelo agrupa os chamados pela data de fechamento, do **dia 24 ao dia 23 do mês seguinte** (24/11 a 23/12, 24/12 a 23/01, 24/01 a 23/02, ...), convenção confirmada pelo usuário em 2026-12-14. A Protect4 usa outra convenção, do dia 25 ao dia 24, por ser outro contrato. Os 13 ciclos vão de `24/11/2025 a 23/12/2025` a `24/11/2026 a 23/12/2026`; nenhum é recortado pela janela e nenhum leva a marca `(parcial)`. O seletor não mostra ciclo posterior.
 
-Em 2026-12-11 o usuário informou que o ciclo da A2B vai “do dia 23 ao dia 24”. Essa expressão, sozinha, não define uma sequência mensal sem sobreposição, então a distribuição vigente foi **mantida provisoriamente**.
-
-Leituras comparadas em três ciclos consecutivos (início inclusivo, fim exclusivo):
-
-| Leitura | Ciclo 1 | Ciclo 2 | Ciclo 3 | Situação |
-|---|---|---|---|---|
-| Implementação vigente (24 a 23) | [24/09/2026, 24/10/2026) | [24/10/2026, 24/11/2026) | [24/11/2026, 24/12/2026), recortado a [24/11/2026, 25/11/2026), **parcial** | sequência sem sobreposição; **mantida provisoriamente** |
-| “23 a 24”, ambos os dias inclusive | [23/09/2026, 25/10/2026) | [23/10/2026, 25/11/2026) | [23/11/2026, 25/12/2026) | os dias 23 e 24 de cada mês cairiam em dois ciclos: **não forma sequência mensal**; não aplicada |
-
-Não foi adotada por decisão unilateral nenhuma alternativa (23 a 22, 24 a 23 com outro corte, 25 a 24).
-**Ponto a confirmar pelo usuário:** qual é o dia de início do ciclo (23, 24 ou 25) e se o dia final é inclusivo.
-Observação, sem efeito no painel: a janela congelada [25/11/2025, 25/11/2026) coincide exatamente com doze ciclos 25 a 24, assim como o aniversário do contrato (vigência a partir de 25/11/2020).
+**Ciclo final em andamento.** Até 23/12/2026 23:59:59 o último ciclo ainda recebe encerramentos: cada atualização pode acrescentar chamados nele. A partir de 24/12/2026 ele fica completo e a janela, fechada; a fotografia definitiva só pode ser tirada depois disso.
 
 Um ponto importante:
 
-> A janela **seleciona quais chamados entram**. Como todos foram abertos dentro dela, cada indicador percorre a linha do tempo do chamado da abertura até o encerramento, sem cortes.
+> A janela **seleciona quais chamados entram**. Cada indicador percorre a linha do tempo do chamado da entrada no grupo até o encerramento, sem cortes.
 
-**Limitação do retrato em 24/11/2026.** O SDM guarda o estado atual do chamado. O painel não reconstrói o estado de 24/11/2026 a partir do histórico: um chamado encerrado até 24/11/2026 e reaberto depois perde a data de fechamento e sai do painel na atualização seguinte. Na conferência de 2026-12-11 havia um caso conhecido, o SDM 1693493 (encerrado em 22/04/2026, hoje com status CQ, fora do grupo e sem data de fechamento); não se sabe quando ele foi reaberto.
+**Limitação do retrato.** O SDM guarda o estado atual do chamado. O painel não reconstrói estados passados a partir do histórico: um chamado encerrado e reaberto depois perde a data de fechamento e sai do painel na atualização seguinte. Na conferência de 2026-12-11 havia um caso conhecido, o SDM 1693493 (encerrado em 22/04/2026, hoje com status CQ, fora do grupo e sem data de fechamento); não se sabe quando ele foi reaberto.
 
+**Conferência da janela de 1 ano e 1 mês (2026-12-14).**
+
+| Verificação | Resultado |
+|---|---|
+| SQL da janela anterior, executado em 14/12/2026 | byte a byte igual ao CSV de auditoria de 11/12/2026 (2.440 linhas): o SDM não mudou nesse recorte |
+| SQL da janela nova | 2.479 linhas = 2.440 + 39; nenhum chamado saiu; os 2.440 iguais nas 35 colunas |
+| 39 chamados novos | 6 com entrada no grupo em 24/11/2025 (dia acrescentado no início); 33 encerrados de 25/11 a 11/12/2026; todos com abertura original até 24/11/2026 (conferido em `call_req`) |
+| Por ciclo | `24/11/2025 a 23/12/2025`: 139 (antes `25/11/2025 a 23/12/2025 (parcial)`: 133); os 11 ciclos de 24/12/2025 a 23/11/2026 iguais; `24/11/2026 a 23/12/2026`: 44 (antes `24/11/2026 a 24/11/2026 (parcial)`: 11) |
+| FAIA e FARC | FAIA 5,88 (igual); FARC 43,74 (antes 37,67): +6,07 de um único chamado novo, o SDM 1698486 (P1, aberto em 05/05/2026, encerrado em 30/11/2026, atendimento 32:13:07, excedido 20:13:07). Excedidos: FAIA 36 (igual), FARC 13 (antes 12) |
+| Separação dos contratos | nenhum chamado em comum com a Protect4 (91 da apuração e 127 da volumetria em 14/12/2026) |
+| Modelo (PBIX v10) × SQL | multiconjunto igual nas 35 colunas, 2.479 linhas |
+
+**Janela fixa × valores fixos (fotografia).** A janela congelada não congela os valores: a consulta relê o SDM a cada atualização. Versões do painel, fora do Git:
+
+| Versão | Arquivo | Dados | Atualizar |
+|---|---|---|---|
+| Consulta de referência, janela de 1 ano e 1 mês (vigente) | `painel-a2b-historico-2026-12-14-v10-janela-13-ciclos.pbix` e este repositório (`queries/`, `powerbi/*.m`) | lê o SDM com a janela fixa `[24/11/2025, 24/12/2026)` | cresce até 23/12/2026 (último ciclo); depois, muda só se o SDM ou o calendário mudarem |
+| Fotografia da janela anterior | `painel-a2b-historico-2026-12-14-v9-fotografia.pbix` | os 2.440 chamados × 35 colunas do PBIX aprovado de 11/12/2026 15:49, gravados no modelo (JSON comprimido no M da tabela `Consulta`); `Atualizacao` fixa em 11/12/2026 15:49 | não lê SDM nem SharePoint; recalcula os mesmos valores |
+| Consulta de referência da janela anterior | `painel-a2b-congelado-2026-12-11-v8.pbix` | lê o SDM com `[25/11/2025, 25/11/2026)` | substituída pela v10 |
+
+- Conferência de 14/12/2026: a v8 é igual ao CSV de auditoria de 11/12/2026 (multiconjunto das 35 colunas, 2.440 linhas, FAIA 5,88, FARC 37,67); a v9 é igual à v8, byte a byte nas 35 colunas, nas quatro medidas por ciclo e na data de atualização.
+- Cópias somente leitura da v8, da v9 e do CSV, com `SHA256SUMS.txt`, ficam numa pasta local de preservação (fora do Git e do SharePoint, porque têm dados do SDM).
+- **Fotografia definitiva da janela de 1 ano e 1 mês:** depois de 24/12/2026, atualizar a v10 uma última vez, conferir com o SQL e gerar uma fotografia nova (arquivo novo) pelo mesmo procedimento da v9. Antes disso o último ciclo ainda está em andamento.
+- **Correção histórica excepcional:** só com pedido registrado (quem, qual SDM, por quê). Roda-se a consulta de referência, compara-se com a fotografia SDM a SDM e, se aprovada, gera-se **outra** fotografia, em arquivo novo, com commit separado. A fotografia anterior nunca é alterada.
+
+**Histórico da convenção de ciclo.** De 2026-12-11 a 2026-12-13 a convenção 24–23 foi mantida provisoriamente, porque "do dia 23 ao dia 24" (informado em 2026-12-11) não definia sequência mensal sem sobreposição: com os dois dias inclusivos, 213 dos 2.440 chamados cairiam em dois ciclos. Em 2026-12-14 o usuário confirmou 24 a 23 para a A2B e 25 a 24 para a Protect4.
 
 ---
 
@@ -356,7 +373,7 @@ COUNT(*) deve ser igual a COUNT(DISTINCT SDM)
 
 Se os dois números forem diferentes, existe duplicidade e o resultado não deve ser usado.
 
-**2. Quantidade de linhas.** Compare o total com a atualização anterior. Com a janela congelada o total deve ser estável: 2.440 linhas na conferência de 2026-12-11. Qualquer variação indica alteração posterior no SDM (por exemplo, uma reabertura) e merece investigação.
+**2. Quantidade de linhas.** Compare o total com a atualização anterior. Até 23/12/2026 o total só pode crescer, com chamados do contrato antigo encerrados no último ciclo (2.479 linhas na conferência de 2026-12-14; 2.440 com a janela anterior). Depois de 24/12/2026 deve ficar estável. Queda, ou variação fora do último ciclo, indica alteração posterior no SDM (por exemplo, uma reabertura) e merece investigação.
 
 **3. Datas.** `Data Abertura` deve ser sempre menor ou igual a `Data Captura`, que deve ser menor ou igual a `Data de Fechamento`. Chamados sem captura ficam com `Data Captura` vazia — isso é normal.
 
@@ -406,8 +423,9 @@ Se os dois números forem diferentes, existe duplicidade e o resultado não deve
 
 **Limitações conhecidas:**
 
-- os pontos facultativos de **2027 ainda não estão cadastrados**; como o histórico congelado termina em 24/11/2026, isso não afeta este painel.
-- o retrato de 24/11/2026 não é reconstruído a partir do histórico; ver a limitação na [seção 5](#5-período-da-consulta).
+- os pontos facultativos de **2027 ainda não estão cadastrados**; como a janela congelada termina em 23/12/2026, isso não afeta este painel.
+- a Portaria-TCU nº 152, de 30/09/2026 (BTCU Administrativo nº 182, de 01/10/2026), transferiu o Dia do Servidor de 28/10 para 30/10/2026; o calendário ainda tem 28/10/2026. Medido em 2026-12-14, sem aplicar: 9 chamados mudariam de tempo, sem mudar FAIA (5,88), FARC (37,67 na janela anterior) nem a quantidade de excedidos. A correção do calendário aguarda decisão do usuário.
+- estados passados não são reconstruídos a partir do histórico; ver a limitação na [seção 5](#5-período-da-consulta).
 - o `.m` foi validado com o motor do Power BI Desktop, fora do PBIX e com o arquivo de feriados servido localmente: executa com as duas fontes como Organizacional e o firewall de privacidade ativo, e devolve o mesmo resultado do SQL. A primeira versão gerada (um passo por etapa) era recusada pelo firewall (*Formula.Firewall*); a atual faz tudo num único passo (`Fonte`). O acesso ao SharePoint Online real (OAuth2), o gateway e o refresh no serviço ainda dependem de validação no PBIX ([seção 14](#14-feriados-e-sharepoint)).
 - nas colunas compartilhadas `Data Abertura` e `Data Captura`, o painel usa o valor da metade FAIA, que difere do FARC individual em alguns chamados — 9 dos 234 do ciclo 24/03–23/04/2026. As colunas do FARC coincidem nos 234.
 - a regra de arredondamento (proporcional, em vez de "hora ou fração") **ainda não foi confirmada contra o edital**. Se o edital exigir "hora ou fração", os quatro indicadores do projeto precisarão ser revistos.
@@ -432,12 +450,13 @@ O caminho recomendado é alterar `queries/consulta_faia_farc_painel.sql` no repo
 
 ### Período congelado
 
-Não há quantidade de ciclos para mudar. As duas datas da janela ficam no bloco
-de período do SQL e **não devem ser alteradas**:
+Não há quantidade de ciclos para mudar. As duas datas da janela e o corte de
+pertencimento ficam no bloco de período do SQL e **não devem ser alterados**:
 
 ```sql
-DECLARE @PBI_InicioBrasil       datetime2(0) = '2025-11-25 00:00:00';
-DECLARE @PBI_FimBrasilExclusivo datetime2(0) = '2026-11-25 00:00:00';
+DECLARE @PBI_InicioBrasil       datetime2(0) = '2025-11-24 00:00:00';
+DECLARE @PBI_FimBrasilExclusivo datetime2(0) = '2026-12-24 00:00:00';
+DECLARE @PBI_CorteContratoBrasil datetime2(0) = '2026-11-25 00:00:00';
 ```
 
 A consulta usada pelo painel fica incorporada ao próprio relatório, então a
