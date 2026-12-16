@@ -102,19 +102,66 @@ VALUES
     (4, 240 * 60,       'COMERCIAL',  36 * 60 * 60,       'COMERCIAL'),
     (5, 720 * 60,       'COMERCIAL', 360 * 60 * 60,       'COMERCIAL');
 
+-- >>> CALENDARIO PADRAO (execucao avulsa) ------------------------------------
+-- Copia do calendario FeriadosTCU (powerbi/FeriadosTCU.m), gerada por
+-- tools/atualizar_calendario_sql.ps1. NAO edite as datas aqui: altere a
+-- consulta FeriadosTCU e rode o script. Serve so para o arquivo rodar sozinho
+-- no SQL Server (SSMS). O Power BI e o tools/executar_consulta.ps1 REMOVEM este
+-- bloco e enviam @Feriados como parametro: o calendario do PBIX substitui este,
+-- nunca soma. Formato: MM-DD = feriado fixo (todo ano); AAAA-MM-DD = data unica.
+DECLARE @Feriados nvarchar(max) = N'[
+  {"data":"01-01","descricao":"Feriado fixo"},
+  {"data":"04-21","descricao":"Feriado fixo"},
+  {"data":"05-01","descricao":"Feriado fixo"},
+  {"data":"09-07","descricao":"Feriado fixo"},
+  {"data":"10-12","descricao":"Feriado fixo"},
+  {"data":"11-02","descricao":"Feriado fixo"},
+  {"data":"11-15","descricao":"Feriado fixo"},
+  {"data":"11-20","descricao":"Feriado fixo"},
+  {"data":"12-25","descricao":"Feriado fixo"},
+  {"data":"2025-03-03","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-03-04","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-03-05","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-04-17","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-04-18","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-05-02","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-06-19","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-06-20","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-10-27","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-11-21","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-12-24","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-12-26","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2025-12-31","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-01-02","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-02-16","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-02-17","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-02-18","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-04-02","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-04-03","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-04-20","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-06-04","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-06-05","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-06-29","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-10-28","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-12-24","descricao":"Feriado móvel/diferenciado ou ponto facultativo"},
+  {"data":"2026-12-31","descricao":"Feriado móvel/diferenciado ou ponto facultativo"}
+]';
+-- <<< CALENDARIO PADRAO -------------------------------------------------------
+
 --------------------------------------------------------------------------------
 -- [FERIADOS E PONTOS FACULTATIVOS]
 --
--- A lista de feriados NAO fica mais neste arquivo. Ela vem do arquivo de
--- feriados (docs/feriados.txt; no Power BI, a copia no SharePoint), o mesmo
--- calendario do TCU para Virtual TI, Decision e Protect4, pelo parametro @Feriados
--- (JSON):
+-- A lista de feriados vem da consulta FeriadosTCU do PBIX (versionada em
+-- powerbi/FeriadosTCU.m), o mesmo calendario do TCU da Virtual TI, Decision,
+-- A2B e Protect4, pelo parametro @Feriados (JSON). Executado sozinho (SSMS),
+-- vale a copia do bloco CALENDARIO PADRAO acima, que o Power BI e o
+-- tools/executar_consulta.ps1 removem antes de enviar o parametro:
 --   [{"data":"12-25","descricao":"Natal"},{"data":"2026-04-03","descricao":"..."}]
 --   MM-DD      = feriado fixo, vale todo ano;
 --   AAAA-MM-DD = data unica (feriado movel ou ponto facultativo).
--- Quem preenche @Feriados: tools/executar_consulta.ps1 (consultas de queries/)
--- e o codigo M de powerbi/*.m (Power BI). Sem @Feriados a consulta nem compila;
--- lista vazia, JSON ou data invalida param com erro: nunca se calcula com zero
+-- Quem preenche @Feriados: o bloco CALENDARIO PADRAO (execucao avulsa),
+-- tools/executar_consulta.ps1 ou o codigo M de powerbi/*.m (Power BI). Lista
+-- vazia, JSON ou data invalida param com erro: nunca se calcula com zero
 -- feriados. Data repetida entra uma vez.
 --
 -- Regra de contagem (inalterada):
@@ -130,7 +177,7 @@ IF ISJSON(@Feriados) = 1
     FROM OPENJSON(@Feriados) WITH (data nvarchar(100) '$.data', descricao nvarchar(200) '$.descricao') AS j;
 IF ISNULL(ISJSON(@Feriados), 0) = 0 OR NOT EXISTS (SELECT 1 FROM #FeriadosEntrada)
 BEGIN
-    ;THROW 50001, N'Feriados: @Feriados vazio ou invalido. Execute pelo tools/executar_consulta.ps1 (queries/) ou pelo Power BI (powerbi/*.m).', 1;
+    ;THROW 50001, N'Feriados: @Feriados vazio ou invalido. Confira o bloco CALENDARIO PADRAO ou a consulta FeriadosTCU do PBIX.', 1;
 END;
 IF EXISTS (
     SELECT 1

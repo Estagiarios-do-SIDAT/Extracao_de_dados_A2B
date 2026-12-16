@@ -1,24 +1,29 @@
-# Leitura e validacao do arquivo de feriados (docs/feriados.txt).
+# Leitura e validacao do calendario de feriados do TCU (Horario TCU).
 #
-# Usado por executar_consulta.ps1, gerar_powerbi_m.ps1 e verificar_feriados.ps1.
-# Um unico calendario (o do TCU) para Virtual TI, Decision e Protect4. As regras sao as
-# mesmas do codigo M do Power BI (powerbi/*.m):
-#   - texto UTF-8 com DUAS secoes: "## Feriados Fixos" e
+# Fonte do calendario (desde 15/12/2026): a consulta FeriadosTCU de cada PBIX,
+# versionada em powerbi/FeriadosTCU.m (Consulta Nula que devolve o texto do
+# calendario). O antigo docs/feriados.txt foi arquivado em docs/historico/ e
+# nao e lido por nenhuma consulta nem ferramenta.
+#
+# Usado por executar_consulta.ps1, gerar_powerbi_m.ps1, atualizar_calendario_sql.ps1
+# e verificar_feriados.ps1. Um unico calendario (o do TCU) para Virtual TI,
+# Decision, A2B e Protect4. As regras sao as mesmas do codigo M do Power BI
+# (powerbi/*.m):
+#   - texto com DUAS secoes: "## Feriados Fixos" e
 #     "## Feriados moveis/diferenciados e pontos facultativos"; o texto antes
 #     da primeira secao e livre (explicacao);
-#   - formato antigo (retrocompatibilidade, ate o arquivo do SharePoint ser
-#     trocado): no lugar da segunda secao, "## Feriados moveis/diferenciados"
-#     e "## Pontos Facultativos". Misturar os dois formatos, ou repetir uma
-#     secao, e erro;
+#   - formato antigo (retrocompatibilidade): no lugar da segunda secao,
+#     "## Feriados moveis/diferenciados" e "## Pontos Facultativos". Misturar
+#     os dois formatos, ou repetir uma secao, e erro;
 #   - so contam as linhas que tem APENAS uma data:
 #       DD-MM       feriado fixo (vale todo ano), na secao "## Feriados Fixos";
 #       DD-MM-AAAA  data de um ano, na(s) outra(s) secao(oes);
 #     titulos, linhas vazias e paragrafos sao ignorados;
 #   - linha que parece data mas esta fora do formato (2026-04-03, 3-4-2026,
 #     03/04/2026), data inexistente (31-02-2026), data fora da secao certa,
-#     secao desconhecida, data repetida, arquivo ausente, vazio ou com
-#     codificacao invalida interrompem tudo, com o numero da linha;
-#   - arquivo sem nenhuma data e erro: nunca se calcula com zero feriados.
+#     secao desconhecida, data repetida, calendario vazio ou com codificacao
+#     invalida interrompem tudo, com o numero da linha;
+#   - calendario sem nenhuma data e erro: nunca se calcula com zero feriados.
 # Saida normalizada para o SQL (parametro @Feriados, JSON): MM-DD para fixos e
 # AAAA-MM-DD para datas com ano, com a secao como descricao.
 
@@ -45,6 +50,9 @@ function ConvertTo-NomeSecao([string]$Texto) {
 }
 
 function Read-ArquivoFeriados {
+    # Le um calendario em arquivo: powerbi/FeriadosTCU.m (a consulta do Power
+    # BI; o texto e o literal entre aspas) ou um texto no formato do calendario
+    # (por exemplo, o arquivo historico docs/historico/feriados.txt).
     param([Parameter(Mandatory = $true)][string]$Arquivo)
     if (-not (Test-Path -LiteralPath $Arquivo -PathType Leaf)) {
         throw "Arquivo de feriados nao encontrado: $Arquivo"
@@ -59,7 +67,43 @@ function Read-ArquivoFeriados {
     }
     $texto = $texto.TrimStart([char]0xFEFF)
     if ($texto.Contains([char]0)) { throw "Arquivo de feriados com codificacao invalida (salve em UTF-8, nao UTF-16): $caminho" }
-    if ($texto.Trim() -eq '') { throw "Arquivo de feriados vazio: $caminho" }
+    if ($caminho.ToLowerInvariant().EndsWith('.m')) { $texto = Get-TextoConsultaFeriados -Codigo $texto -Origem $caminho }
+    return , (Read-TextoFeriados -Texto $texto -Origem $caminho)
+}
+
+function Get-TextoConsultaFeriados {
+    # Extrai o texto do calendario da consulta FeriadosTCU (codigo M): o UNICO
+    # literal de texto do bloco let, depois de "Calendario =". Trata os escapes
+    # do M: "" (aspas), #(lf), #(cr), #(cr,lf), #(tab), #(#) e #(XXXX).
+    param([Parameter(Mandatory = $true)][string]$Codigo, [string]$Origem = 'FeriadosTCU')
+    $m = [regex]::Match($Codigo, '(?s)\bCalendario\s*=\s*"((?:[^"]|"")*)"')
+    if (-not $m.Success) { throw "Consulta FeriadosTCU sem o literal 'Calendario = ""...""': $Origem" }
+    $t = $m.Groups[1].Value.Replace('""', '"')
+    $t = [regex]::Replace($t, '#\(([^)]*)\)', {
+        param($x)
+        $partes = $x.Groups[1].Value -split ','
+        $saida = ''
+        foreach ($p in $partes) {
+            switch -Regex ($p.Trim()) {
+                '^lf$' { $saida += "`n"; continue }
+                '^cr$' { $saida += "`r"; continue }
+                '^tab$' { $saida += "`t"; continue }
+                '^#$' { $saida += '#('; continue }
+                '^[0-9A-Fa-f]{4}$' { $saida += [string][char][Convert]::ToInt32($p.Trim(), 16); continue }
+                default { throw "Escape M desconhecido '#($($x.Groups[1].Value))' na consulta FeriadosTCU: $Origem" }
+            }
+        }
+        $saida })
+    return $t
+}
+
+function Read-TextoFeriados {
+    # Valida o texto do calendario (regras no topo deste arquivo).
+    param([Parameter(Mandatory = $true)][AllowEmptyString()][string]$Texto, [string]$Origem = 'calendario')
+    $caminho = $Origem
+    $texto = $Texto.TrimStart([char]0xFEFF)
+    if ($texto.Contains([char]0) -or $texto.Contains([char]0xFFFD)) { throw "Calendario de feriados com codificacao invalida: $caminho" }
+    if ($texto.Trim() -eq '') { throw "Calendario de feriados vazio: $caminho" }
 
     $inv = [System.Globalization.CultureInfo]::InvariantCulture
     $estilo = [System.Globalization.DateTimeStyles]::None
@@ -104,8 +148,8 @@ function Read-ArquivoFeriados {
     if ($secoesVistas.ContainsKey($script:SecaoNovaFeriados) -and @($script:SecoesAntigasFeriados | Where-Object { $secoesVistas.ContainsKey($_) }).Count -gt 0) {
         $erros.Add("secoes do formato novo e do antigo no mesmo arquivo: use so '## Feriados moveis/diferenciados e pontos facultativos' (ou, no formato antigo, '## Feriados moveis/diferenciados' e '## Pontos Facultativos')")
     }
-    if ($erros.Count -gt 0) { throw ("Arquivo de feriados invalido ({0}):`n  {1}" -f $caminho, ($erros -join "`n  ")) }
-    if ($saida.Count -eq 0) { throw "Arquivo de feriados sem nenhuma data: $caminho" }
+    if ($erros.Count -gt 0) { throw ("Calendario de feriados invalido ({0}):`n  {1}" -f $caminho, ($erros -join "`n  ")) }
+    if ($saida.Count -eq 0) { throw "Calendario de feriados sem nenhuma data: $caminho" }
     return , $saida.ToArray()
 }
 
@@ -134,4 +178,67 @@ function Get-ListaFeriados {
 function ConvertTo-FeriadosJson {
     param([Parameter(Mandatory = $true)][object[]]$Lista)
     return (ConvertTo-Json -InputObject @($Lista) -Compress)
+}
+
+# ---------------------------------------------------------------------------
+# Calendario padrao embutido nos SQL (execucao avulsa no SSMS).
+# Cada consulta de queries/ que usa @Feriados tem um bloco entre os marcadores
+# abaixo que DECLARA @Feriados com uma copia do calendario. Assim o arquivo roda
+# sozinho no SQL Server. O Power BI (powerbi/*.m, via gerar_powerbi_m.ps1) e o
+# executar_consulta.ps1 REMOVEM o bloco e enviam @Feriados como parametro: o
+# calendario informado substitui o padrao, nunca soma. Se o bloco ficar e o
+# parametro tambem for enviado, o SQL Server recusa ("variavel ja declarada"):
+# nunca ha mistura silenciosa. A copia e atualizada por
+# tools/atualizar_calendario_sql.ps1 e conferida por tools/verificar_feriados.ps1.
+# ---------------------------------------------------------------------------
+$script:MarcaCalendarioIni = '-- >>> CALENDARIO PADRAO'
+$script:MarcaCalendarioFim = '-- <<< CALENDARIO PADRAO'
+
+function Get-RegexBlocoCalendario {
+    return '(?ms)^-- >>> CALENDARIO PADRAO.*?^-- <<< CALENDARIO PADRAO[^\n]*\n'
+}
+
+function Remove-BlocoCalendario {
+    # Tira o bloco do calendario padrao. Exige exatamente um bloco quando o SQL
+    # usa @Feriados.
+    param([Parameter(Mandatory = $true)][string]$Sql, [string]$Origem = 'SQL')
+    $s = $Sql.Replace("`r`n", "`n")
+    $blocos = [regex]::Matches($s, (Get-RegexBlocoCalendario))
+    if ($blocos.Count -gt 1) { throw "Mais de um bloco CALENDARIO PADRAO: $Origem" }
+    if ($blocos.Count -eq 0) {
+        if ($s.Contains('@Feriados')) { throw "SQL usa @Feriados e nao tem o bloco CALENDARIO PADRAO (rode tools/atualizar_calendario_sql.ps1): $Origem" }
+        return $s
+    }
+    $resto = $s.Remove($blocos[0].Index, $blocos[0].Length)
+    if ($resto -match '(?im)^\s*DECLARE\s+@Feriados\b') { throw "DECLARE @Feriados fora do bloco CALENDARIO PADRAO: $Origem" }
+    return $resto
+}
+
+function Get-JsonBlocoCalendario {
+    # JSON do calendario declarado no bloco do SQL (para conferencia).
+    param([Parameter(Mandatory = $true)][string]$Sql, [string]$Origem = 'SQL')
+    $b = [regex]::Match($Sql.Replace("`r`n", "`n"), (Get-RegexBlocoCalendario))
+    if (-not $b.Success) { return $null }
+    $d = [regex]::Match($b.Value, "(?s)DECLARE @Feriados nvarchar\(max\) = N'(.*?)';\n")
+    if (-not $d.Success) { throw "Bloco CALENDARIO PADRAO sem 'DECLARE @Feriados nvarchar(max) = N''...'';': $Origem" }
+    return $d.Groups[1].Value.Replace("''", "'")
+}
+
+function New-BlocoCalendario {
+    # Texto do bloco, uma data por linha, a partir da lista validada.
+    param([Parameter(Mandatory = $true)][object[]]$Lista, [Parameter(Mandatory = $true)][string]$Fonte)
+    $itens = @($Lista | ForEach-Object { '  ' + (ConvertTo-Json -InputObject $_ -Compress) })
+    $json = "[`n" + ($itens -join ",`n") + "`n]"
+    $linhas = @(
+        ($script:MarcaCalendarioIni + ' (execucao avulsa) ' + ('-' * 36)),
+        ('-- Copia do calendario FeriadosTCU (' + $Fonte + '), gerada por'),
+        '-- tools/atualizar_calendario_sql.ps1. NAO edite as datas aqui: altere a',
+        '-- consulta FeriadosTCU e rode o script. Serve so para o arquivo rodar sozinho',
+        '-- no SQL Server (SSMS). O Power BI e o tools/executar_consulta.ps1 REMOVEM este',
+        '-- bloco e enviam @Feriados como parametro: o calendario do PBIX substitui este,',
+        '-- nunca soma. Formato: MM-DD = feriado fixo (todo ano); AAAA-MM-DD = data unica.',
+        ("DECLARE @Feriados nvarchar(max) = N'" + $json.Replace("'", "''") + "';"),
+        ($script:MarcaCalendarioFim + ' ' + ('-' * 55))
+    )
+    return (($linhas -join "`n") + "`n")
 }
