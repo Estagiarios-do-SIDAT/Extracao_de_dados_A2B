@@ -574,8 +574,8 @@ A diferença direta entre sexta 18:00 e segunda 10:00 seria bem maior, mas só a
 > **Correção (2026-07-29).** Esta seção afirmava que "não existe calendário de feriados na consulta". Isso **não é mais verdade** — e já não era desde 08/07/2026. O texto antigo ficou desatualizado em relação ao código.
 
 A consulta **tem** calendário de feriados. Desde 2026-10-07 as datas não ficam
-no SQL: vêm do arquivo de feriados (o calendário do TCU, o mesmo da Virtual TI e
-da Decision), pelo parâmetro `@Feriados` ([feriados.txt](feriados.txt)). O bloco de feriados valida a
+no SQL: vêm do calendário `FeriadosTCU` (o calendário do TCU, o mesmo da Virtual TI,
+Decision e Protect4; cópia em [`powerbi/FeriadosTCU.m`](../powerbi/FeriadosTCU.m)), pelo parâmetro `@Feriados`. O bloco de feriados valida a
 lista e monta duas tabelas:
 
 | Tabela | Formato | Para que serve |
